@@ -1,0 +1,131 @@
+// Everything the app keeps lives in one versioned JSON object in this browser's localStorage.
+// Ba can export it to a .json file and import it back (or on another computer).
+import { z } from "zod";
+
+const KEY = "mk-tutor:v1";
+
+export const TOPIC_IDS = [
+  "family",
+  "self",
+  "animals",
+  "colors",
+  "food",
+  "body",
+  "counting",
+  "objects",
+  "vehicles",
+  "daily",
+  "add",
+  "sub",
+  "mul",
+  "div",
+] as const;
+export type TopicId = (typeof TOPIC_IDS)[number];
+
+const photo = z.string().startsWith("data:image/").optional();
+
+export const memberSchema = z.object({
+  id: z.string(),
+  role: z.string(),
+  name: z.string(),
+  photo,
+});
+export type Member = z.infer<typeof memberSchema>;
+
+export const customSchema = z.object({
+  id: z.string(),
+  topic: z.enum(TOPIC_IDS),
+  q: z.string().min(1),
+  keys: z.string().min(1),
+  full: z.string().optional(),
+  photo,
+});
+export type CustomQuestion = z.infer<typeof customSchema>;
+
+const statSchema = z.object({ ok: z.number().int().min(0), bad: z.number().int().min(0) });
+
+export const dataSchema = z.object({
+  v: z.literal(1),
+  profile: z.object({
+    name: z.string(),
+    photo,
+    age: z.string().default(""),
+    grade: z.string().default(""),
+    gender: z.enum(["", "trai", "gái"]).default(""),
+  }),
+  family: z.array(memberSchema),
+  settings: z.object({
+    stageSize: z.union([z.literal(5), z.literal(10)]),
+    acceptNoAccents: z.boolean(),
+    allowHint: z.boolean(),
+    /** Reward only when every question of the stage was right on the first try. */
+    strict: z.boolean(),
+  }),
+  custom: z.array(customSchema),
+  progress: z.object({
+    stars: z.number().int().min(0),
+    /** Sticker ids, in the order they were won (a sticker may come back once all are won). */
+    stickers: z.array(z.string()),
+    stages: z.record(z.string(), z.object({ done: z.number().int().min(0), won: z.number().int().min(0) })),
+    stats: z.record(z.string(), statSchema),
+  }),
+});
+export type AppData = z.infer<typeof dataSchema>;
+
+export function emptyData(): AppData {
+  return {
+    v: 1,
+    profile: { name: "", age: "", grade: "", gender: "" },
+    family: [
+      { id: "ba", role: "Ba", name: "" },
+      { id: "me", role: "Mẹ", name: "" },
+      { id: "anh2", role: "Anh 2", name: "" },
+    ],
+    settings: { stageSize: 5, acceptNoAccents: true, allowHint: true, strict: false },
+    custom: [],
+    progress: { stars: 0, stickers: [], stages: {}, stats: {} },
+  };
+}
+
+export function parseData(json: unknown): AppData {
+  return dataSchema.parse(json);
+}
+
+export function load(): AppData {
+  const raw = localStorage.getItem(KEY);
+  if (!raw) return emptyData();
+  try {
+    return parseData(JSON.parse(raw));
+  } catch (e) {
+    // Keep the unreadable copy aside instead of overwriting it with a fresh start.
+    console.warn("mk-tutor: saved data unreadable, kept as backup, starting fresh", e);
+    try {
+      localStorage.setItem(`${KEY}:broken-${Date.now()}`, raw);
+    } catch {
+      /* storage full: nothing more to do */
+    }
+    return emptyData();
+  }
+}
+
+/** Returns false when the browser refused (storage full, private mode). */
+export function save(data: AppData): boolean {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(data));
+    return true;
+  } catch (e) {
+    console.warn("mk-tutor: could not save", e);
+    return false;
+  }
+}
+
+export function downloadJson(data: AppData) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `mk-tutor-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+export const newId = () => Math.random().toString(36).slice(2, 10);
