@@ -37,16 +37,11 @@ function Profile({ data, mutate, onPhoto }: Ctx & { onPhoto: (t: PhotoTarget) =>
     <section className="panel">
       <h2>Thông tin của bé</h2>
       <div className="row" style={{ alignItems: "flex-start", flexWrap: "nowrap" }}>
-        <button
-          type="button"
-          onClick={() => onPhoto({ kind: "kid" })}
-          style={{ padding: 0, border: "none", background: "none", cursor: "pointer" }}
-          aria-label="Đổi ảnh của bé"
-        >
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
           {p.photo ? (
             <img
               src={p.photo}
-              alt=""
+              alt="Ảnh của bé"
               className="thumb"
               style={{ width: 72, height: 72, borderRadius: "50%" }}
             />
@@ -56,7 +51,15 @@ function Profile({ data, mutate, onPhoto }: Ctx & { onPhoto: (t: PhotoTarget) =>
               style={{ width: 72, height: 72, borderRadius: "50%", background: "#e6f0ff" }}
             />
           )}
-        </button>
+          <button
+            type="button"
+            className="pbtn"
+            style={{ minHeight: 36, padding: "0 10px" }}
+            onClick={() => onPhoto({ kind: "kid" })}
+          >
+            Đổi ảnh
+          </button>
+        </div>
         <div
           style={{
             display: "grid",
