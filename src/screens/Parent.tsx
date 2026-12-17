@@ -5,7 +5,7 @@ import { Back } from "../components/Icons";
 import { poolFor } from "../data/questions";
 import { ALL_TOPICS, topicById, WORD_TOPICS } from "../data/topics";
 import { fileToSquareJpeg } from "../lib/image";
-import { type AppData, downloadJson, emptyData, newId, parseData, type TopicId } from "../lib/storage";
+import { type AppData, clearProgress, downloadJson, newId, parseData, type TopicId } from "../lib/storage";
 
 type PhotoTarget = { kind: "kid" } | { kind: "member"; id: string } | { kind: "custom" };
 
@@ -494,10 +494,70 @@ function Report({ data }: Ctx) {
   );
 }
 
+function ResetBox({ data, replace }: Ctx & { replace: (d: AppData) => void }) {
+  const [armed, setArmed] = useState<"results" | "all">();
+  const [msg, setMsg] = useState("");
+  const stages = Object.values(data.progress.stages).reduce((n, s) => n + s.done, 0);
+  const answered = Object.keys(data.progress.stats).length;
+  const run = (what: "results" | "all") => {
+    if (armed !== what) {
+      setArmed(what);
+      setMsg("");
+      return;
+    }
+    replace(clearProgress(data, what));
+    setArmed(undefined);
+    setMsg(
+      what === "results"
+        ? "Đã xóa kết quả các bài đã làm. Sao và sticker vẫn giữ."
+        : "Đã xóa toàn bộ tiến độ. Bé bắt đầu lại từ đầu.",
+    );
+  };
+  const btn = (what: "results" | "all", label: string) => (
+    <button type="button" className="pbtn danger" onClick={() => run(what)}>
+      {armed === what ? "Bấm lần nữa để xóa" : label}
+    </button>
+  );
+  return (
+    <section className="panel">
+      <h2>Xóa bài đã làm</h2>
+      <p className="muted" style={{ fontSize: 14 }}>
+        Luôn giữ lại: thông tin của bé, gia đình, luật chơi và câu hỏi ba đã thêm. Đang có {stages} chặng đã
+        chơi, {answered} câu đã trả lời, {data.progress.stars} sao, {data.progress.stickers.length} sticker.
+      </p>
+      <div
+        style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: 10, alignItems: "center" }}
+      >
+        <span>
+          <strong>Xóa kết quả làm bài</strong>
+          <br />
+          <span className="muted" style={{ fontSize: 14 }}>
+            Số chặng, thống kê đúng/sai, danh sách câu hay sai. Bé vẫn giữ sao và sticker.
+          </span>
+        </span>
+        {btn("results", "Xóa kết quả")}
+        <span>
+          <strong>Xóa toàn bộ tiến độ</strong>
+          <br />
+          <span className="muted" style={{ fontSize: 14 }}>
+            Như trên, và xóa luôn sao và sticker.
+          </span>
+        </span>
+        {btn("all", "Xóa tất cả")}
+      </div>
+      {armed && (
+        <p style={{ fontWeight: 700, color: "#c92a2a" }}>
+          Không lấy lại được. Muốn chắc ăn, ba bấm “Xuất file JSON” để sao lưu trước.
+        </p>
+      )}
+      {msg && <p style={{ fontWeight: 700 }}>{msg}</p>}
+    </section>
+  );
+}
+
 function DataBox({ data, replace }: Ctx & { replace: (d: AppData) => void }) {
   const file = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState("");
-  const [armed, setArmed] = useState(false);
   const importFile = async (f: File | undefined) => {
     if (!f) return;
     try {
@@ -510,7 +570,7 @@ function DataBox({ data, replace }: Ctx & { replace: (d: AppData) => void }) {
   };
   return (
     <section className="panel">
-      <h2>Dữ liệu</h2>
+      <h2>Sao lưu dữ liệu</h2>
       <p className="muted" style={{ fontSize: 14 }}>
         Mọi thứ lưu trong trình duyệt này. Xuất file để sao lưu hoặc chuyển sang máy khác.
       </p>
@@ -520,18 +580,6 @@ function DataBox({ data, replace }: Ctx & { replace: (d: AppData) => void }) {
         </button>
         <button type="button" className="pbtn" onClick={() => file.current?.click()}>
           Nhập file JSON
-        </button>
-        <button
-          type="button"
-          className="pbtn danger"
-          onClick={() => {
-            if (!armed) return setArmed(true);
-            replace({ ...data, progress: emptyData().progress });
-            setArmed(false);
-            setMsg("Đã xóa sao, sticker và thống kê.");
-          }}
-        >
-          {armed ? "Bấm lần nữa để xóa" : "Xóa tiến độ"}
         </button>
       </div>
       {msg && <p style={{ fontWeight: 700 }}>{msg}</p>}
@@ -596,6 +644,7 @@ export function Parent(ctx: Ctx & { replace: (d: AppData) => void }) {
             <Bank {...ctx} pending={pending} onPhoto={onPhoto} clearPending={() => setPending(undefined)} />
             <Report {...ctx} />
             <DataBox {...ctx} />
+            <ResetBox {...ctx} />
           </div>
         </div>
       </div>

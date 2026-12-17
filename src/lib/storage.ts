@@ -129,3 +129,18 @@ export function downloadJson(data: AppData) {
 }
 
 export const newId = () => Math.random().toString(36).slice(2, 10);
+
+/**
+ * Clears what the child has done, never who they are or how the app is set up: the profile, the
+ * family, the settings and Ba's own questions always stay.
+ * - "results": the record of past stages and answers (stats used for "hay sai" and for choosing
+ *   questions); stars and stickers stay, so the child keeps what they won.
+ * - "all": also the stars and stickers: a fresh start.
+ */
+export function clearProgress(d: AppData, what: "results" | "all"): AppData {
+  const fresh = emptyData().progress;
+  return {
+    ...d,
+    progress: what === "all" ? fresh : { ...d.progress, stages: fresh.stages, stats: fresh.stats },
+  };
+}
