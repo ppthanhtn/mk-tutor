@@ -12,6 +12,27 @@ export function nameKeys(name: string): string {
   return given === full ? full : `${given} | ${full}`;
 }
 
+const NUMBER_WORDS = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín", "mười"];
+
+/** Who a family role is: boy or girl, and what that person calls the child. */
+function roleFacts(role: string): { gender?: "trai" | "gái"; callsYou?: string } {
+  const r = role.trim().toLowerCase().split(" ")[0] ?? "";
+  if (["ba", "bố", "cha"].includes(r)) return { gender: "trai", callsYou: "con" };
+  if (["mẹ", "má"].includes(r)) return { gender: "gái", callsYou: "con" };
+  if (["anh"].includes(r)) return { gender: "trai", callsYou: "em" };
+  if (["chị"].includes(r)) return { gender: "gái", callsYou: "em" };
+  if (["ông", "chú", "cậu", "bác"].includes(r)) return { gender: "trai" };
+  if (["bà", "cô", "dì", "thím", "mợ"].includes(r)) return { gender: "gái" };
+  if (["em"].includes(r)) return {};
+  return {};
+}
+
+/** The first letter of a name's given name, as the child would type it ("Ngọc" → "N"). */
+function firstLetter(name: string): string {
+  const given = name.trim().split(/\s+/).pop() ?? "";
+  return given.normalize("NFC").charAt(0).toUpperCase();
+}
+
 function selfQuestions(d: AppData): Question[] {
   const p = d.profile;
   const out: Question[] = [];
@@ -55,7 +76,8 @@ function selfQuestions(d: AppData): Question[] {
       full: `Mình là con ${p.gender}.`,
     });
   }
-  for (const m of d.family.filter((m) => m.name.trim())) {
+  const named = d.family.filter((m) => m.name.trim());
+  for (const m of named) {
     out.push({
       id: `self:${m.id}`,
       topic: "self",
@@ -63,43 +85,105 @@ function selfQuestions(d: AppData): Question[] {
       keys: nameKeys(m.name),
       full: `${m.role} của mình tên là ${m.name.trim()}.`,
     });
+    out.push({
+      id: `self:goi:${m.id}`,
+      topic: "self",
+      q: `Bạn gọi ${m.name.trim()} là gì?`,
+      keys: m.role,
+      full: `Mình gọi ${m.name.trim()} là ${m.role.toLowerCase()}.`,
+    });
   }
+  if (named.length > 0 && named.length < NUMBER_WORDS.length - 1) {
+    const n = named.length + 1;
+    out.push({
+      id: "self:nha-may-nguoi",
+      topic: "self",
+      q: "Nhà bạn có mấy người?",
+      keys: `${n} | ${NUMBER_WORDS[n]}`,
+      full: `Nhà mình có ${n} người: ${named.map((m) => m.role.toLowerCase()).join(", ")} và mình.`,
+    });
+  }
+  out.push({
+    id: "self:chu-dau",
+    topic: "self",
+    q: "Tên của bạn bắt đầu bằng chữ gì?",
+    keys: firstLetter(p.name),
+    full: `Tên mình là ${p.name.trim()}, bắt đầu bằng chữ ${firstLetter(p.name)}.`,
+  });
   return out;
 }
 
 function familyQuestions(d: AppData): Question[] {
-  return d.family
-    .filter((m) => m.name.trim())
-    .flatMap((m) => {
-      const name = m.name.trim();
-      const qs: Question[] = [
-        {
-          id: `family:${m.id}:ten`,
-          topic: "family",
-          q: `${m.role} tên gì?`,
-          keys: nameKeys(name),
-          full: `${m.role} tên là ${name}.`,
-        },
-        {
-          id: `family:${m.id}:ai`,
-          topic: "family",
-          q: `Ai tên là ${name}?`,
-          keys: m.role,
-          full: `${m.role} tên là ${name}.`,
-        },
-      ];
-      if (m.photo) {
-        qs.push({
-          id: `family:${m.id}:anh`,
-          topic: "family",
-          q: "Đây là ai?",
-          keys: `${m.role} | ${nameKeys(name)}`,
-          full: `Đây là ${m.role.toLowerCase()}, tên là ${name}.`,
-          pic: { kind: "photo", src: m.photo },
-        });
-      }
-      return qs;
+  const named = d.family.filter((m) => m.name.trim());
+  return named.flatMap((m, i) => {
+    const name = m.name.trim();
+    const role = m.role.toLowerCase();
+    const facts = roleFacts(m.role);
+    const other = named[(i + 1) % named.length];
+    const qs: Question[] = [
+      {
+        id: `family:${m.id}:ten`,
+        topic: "family",
+        q: `${m.role} tên gì?`,
+        keys: nameKeys(name),
+        full: `${m.role} tên là ${name}.`,
+      },
+      {
+        id: `family:${m.id}:ai`,
+        topic: "family",
+        q: `Ai tên là ${name}?`,
+        keys: m.role,
+        full: `${m.role} tên là ${name}.`,
+      },
+    ];
+    qs.push({
+      id: `family:${m.id}:chu`,
+      topic: "family",
+      q: `Tên của ${role} bắt đầu bằng chữ gì?`,
+      keys: firstLetter(name),
+      full: `${m.role} tên là ${name}, bắt đầu bằng chữ ${firstLetter(name)}.`,
     });
+    if (other && other.id !== m.id && other.role.toLowerCase() !== role) {
+      // Alternate which role is said first, so the answer is not always the first word.
+      const [a, b] = i % 2 === 0 ? [role, other.role.toLowerCase()] : [other.role.toLowerCase(), role];
+      qs.push({
+        id: `family:${m.id}:la-ai`,
+        topic: "family",
+        q: `${name} là ${a} hay ${b}?`,
+        keys: m.role,
+        full: `${name} là ${role}.`,
+      });
+    }
+    if (facts.gender) {
+      qs.push({
+        id: `family:${m.id}:gioi`,
+        topic: "family",
+        q: `${m.role} là con trai hay con gái?`,
+        keys: facts.gender,
+        full: `${m.role} là con ${facts.gender}.`,
+      });
+    }
+    if (facts.callsYou) {
+      qs.push({
+        id: `family:${m.id}:goi`,
+        topic: "family",
+        q: `${m.role} gọi bạn là gì?`,
+        keys: facts.callsYou,
+        full: `${m.role} gọi mình là ${facts.callsYou}.`,
+      });
+    }
+    if (m.photo) {
+      qs.push({
+        id: `family:${m.id}:anh`,
+        topic: "family",
+        q: "Đây là ai?",
+        keys: `${m.role} | ${nameKeys(name)}`,
+        full: `Đây là ${m.role.toLowerCase()}, tên là ${name}.`,
+        pic: { kind: "photo", src: m.photo },
+      });
+    }
+    return qs;
+  });
 }
 
 function customQuestions(d: AppData, topic: TopicId): Question[] {
@@ -118,8 +202,12 @@ function customQuestions(d: AppData, topic: TopicId): Question[] {
 /** Every question of a word topic (empty for math topics). */
 export function poolFor(topic: TopicId, d: AppData): Question[] {
   const own = customQuestions(d, topic);
-  if (topic === "self") return [...selfQuestions(d), ...own];
-  if (topic === "family") return [...familyQuestions(d), ...own];
+  if (topic === "self") {
+    const mine = selfQuestions(d);
+    // Without the child's name the level falls back to Hằng ngày (see playTopic).
+    return mine.length ? [...mine, ...BANK.filter((q) => q.topic === "self"), ...own] : own;
+  }
+  if (topic === "family") return [...familyQuestions(d), ...BANK.filter((q) => q.topic === "family"), ...own];
   return [...BANK.filter((q) => q.topic === topic), ...own];
 }
 
@@ -132,14 +220,21 @@ function shuffle<T>(xs: T[], rand: () => number): T[] {
   return a;
 }
 
-/** How much a question should come up: not yet learned and often missed ones more. */
+/**
+ * How much a question should come up: not yet learned and often missed ones more, and ones asked
+ * in the last levels much less, so level after level brings different questions.
+ */
 function weight(id: string, d: AppData): number {
   const s = d.progress.stats[id];
-  if (!s) return 3;
-  if (s.bad > s.ok) return 4;
-  if (s.ok === 0) return 3;
-  return 1;
+  let w = 1;
+  if (!s) w = 3;
+  else if (s.bad > s.ok) w = 4;
+  else if (s.ok === 0) w = 3;
+  return d.progress.recent.includes(id) ? w * 0.05 : w;
 }
+
+/** How many of the last asked questions are remembered (to keep them out of the next levels). */
+export const RECENT_SIZE = 40;
 
 /**
  * The questions of one stage. A small pool (a family of three) is repeated in a new order rather
@@ -153,8 +248,12 @@ export function buildStage(
 ): Question[] {
   const op = topicById(topic).op;
   if (op) {
-    return makeStage(op, n, rand).map((m, i) => ({
-      id: `math:${op}:${i}`,
+    // Sums asked in the last levels are kept out, like the word questions.
+    const avoid = new Set(
+      d.progress.recent.filter((id) => id.startsWith(`math:${op}:`)).map((id) => id.slice(op.length + 6)),
+    );
+    return makeStage(op, n, rand, avoid).map((m) => ({
+      id: `math:${op}:${expression(m)}`,
       topic,
       q: reading(m),
       keys: String(m.result),

@@ -41,6 +41,7 @@ describe("clearProgress", () => {
       stages: { add: { done: 3, won: 2 } },
       stats: { "animals:mèo": { ok: 2, bad: 1 } },
       levels: { "1": { stars: 3, plays: 1 }, "2": { stars: 2, plays: 2 } },
+      recent: ["animals:mèo"],
     };
     return d;
   };
@@ -48,7 +49,7 @@ describe("clearProgress", () => {
   it("results: forgets the right/wrong record, keeps the map, stars, stickers and the setup", () => {
     const d = filled();
     const r = clearProgress(d, "results");
-    expect(r.progress).toEqual({ ...d.progress, stages: {}, stats: {} });
+    expect(r.progress).toEqual({ ...d.progress, stages: {}, stats: {}, recent: [] });
     expect({ ...r, progress: null }).toEqual({ ...d, progress: null });
   });
 
@@ -90,7 +91,7 @@ describe("data saved by older versions", () => {
     expect(d.profile).toEqual(v1.profile);
     expect(d.family).toEqual(v1.family);
     expect(d.custom).toEqual(v1.custom);
-    expect(d.progress).toEqual({ ...v1.progress, levels: {} });
+    expect(d.progress).toEqual({ ...v1.progress, levels: {}, recent: [] });
   });
 
   it("imports an old exported file the same way", () => {

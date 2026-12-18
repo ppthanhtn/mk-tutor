@@ -75,6 +75,8 @@ export const dataSchema = z.object({
     levels: z
       .record(z.string(), z.object({ stars: z.number().int().min(1).max(3), plays: z.number().int().min(1) }))
       .default({}),
+    /** Ids of the questions asked most recently (newest last), so the next levels ask others. */
+    recent: z.array(z.string()).default([]),
   }),
 });
 export type AppData = z.infer<typeof dataSchema>;
@@ -94,7 +96,7 @@ export function emptyData(): AppData {
     familySeeded: true,
     settings: { stageSize: 5, acceptNoAccents: true, allowHint: true, strict: false },
     custom: [],
-    progress: { stars: 0, stickers: [], stages: {}, stats: {}, levels: {} },
+    progress: { stars: 0, stickers: [], stages: {}, stats: {}, levels: {}, recent: [] },
   };
 }
 
@@ -161,6 +163,9 @@ export function clearProgress(d: AppData, what: "results" | "all"): AppData {
   const fresh = emptyData().progress;
   return {
     ...d,
-    progress: what === "all" ? fresh : { ...d.progress, stages: fresh.stages, stats: fresh.stats },
+    progress:
+      what === "all"
+        ? fresh
+        : { ...d.progress, stages: fresh.stages, stats: fresh.stats, recent: fresh.recent },
   };
 }

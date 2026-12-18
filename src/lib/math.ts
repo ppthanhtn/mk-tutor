@@ -47,13 +47,19 @@ export const expression = (m: MathItem) => `${m.a} ${SIGN[m.op]} ${m.b}`;
 export const reading = (m: MathItem) => `${m.a} ${WORD[m.op]} ${m.b} bằng mấy?`;
 
 /** n distinct items where possible (no two identical sums in one stage). */
-export function makeStage(op: Op, n: number, rand: Rand = Math.random): MathItem[] {
+/** `avoid`: expressions asked lately; left out while there are enough others. */
+export function makeStage(
+  op: Op,
+  n: number,
+  rand: Rand = Math.random,
+  avoid: Set<string> = new Set(),
+): MathItem[] {
   const seen = new Set<string>();
   const out: MathItem[] = [];
   for (let tries = 0; out.length < n && tries < n * 50; tries++) {
     const m = makeItem(op, rand);
     const key = expression(m);
-    if (seen.has(key)) continue;
+    if (seen.has(key) || (avoid.has(key) && tries < n * 40)) continue;
     seen.add(key);
     out.push(m);
   }

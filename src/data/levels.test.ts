@@ -40,11 +40,13 @@ describe("progress on the map", () => {
     expect(currentLevel(d)).toBe(3);
     expect(totalStars(d)).toBe(4);
   });
-  it("asks Hằng ngày in family levels until Ba enters a name", () => {
+  it("asks Hằng ngày in a Bản thân level until the child's name is set", () => {
     const d = emptyData();
+    expect(playTopic(levelInfo(1), d)).toBe("daily");
+    d.profile.name = "An";
+    expect(playTopic(levelInfo(1), d)).toBe("self");
     for (const m of d.family) m.name = "";
-    expect(playTopic(levelInfo(7), d)).toBe("daily");
-    d.family[0]!.name = "Tuấn";
+    // General family questions need no names.
     expect(playTopic(levelInfo(7), d)).toBe("family");
     expect(playTopic(levelInfo(19), d)).toBe("add");
   });

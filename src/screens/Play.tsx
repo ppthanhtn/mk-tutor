@@ -5,7 +5,7 @@ import { Picture } from "../components/Picture";
 import { useLateFocus } from "../components/useLateFocus";
 import { COLOR_SWATCHES, type Question } from "../data/bank";
 import { levelInfo, playTopic, starsFor } from "../data/levels";
-import { buildStage, isMath } from "../data/questions";
+import { buildStage, isMath, RECENT_SIZE } from "../data/questions";
 import { pickSticker } from "../data/stickers";
 import { topicById } from "../data/topics";
 import { check, hintOf, mainKey, segments, words } from "../lib/text";
@@ -147,6 +147,11 @@ export function Play({ data, mutate, go, level }: Ctx & { level: number }) {
         };
       }
       if (sticker) d.progress.stickers.push(sticker.id);
+      // Remember what this level asked, so the next levels ask other questions first.
+      const ids = qs.map((x) => x.id);
+      d.progress.recent = [...d.progress.recent.filter((id) => !ids.includes(id)), ...ids].slice(
+        -RECENT_SIZE,
+      );
     });
     go({
       to: "levelDone",
