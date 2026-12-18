@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Ctx } from "../app";
 import { Star } from "../components/Icons";
-import { currentLevel, levelInfo, PER_REGION, PER_ROUND, playTopic, regionRange } from "../data/levels";
+import { currentLevel, levelInfo, PER_ROUND, playTopic, regionRange } from "../data/levels";
 import { topicById } from "../data/topics";
 import { layout } from "../lib/saga";
 import { TopBar } from "./TopBar";
@@ -140,7 +140,7 @@ export function Saga(ctx: Ctx & { open?: number }) {
   const { data } = ctx;
   const wide = useWide();
   const cur = currentLevel(data);
-  // The whole round the child is in (15 regions, 90 levels): the regions still to come show, locked.
+  // The whole round the child is in (15 regions, 87 levels): the regions still to come show, locked.
   const count = (levelInfo(cur).round + 1) * PER_ROUND;
   const box = useRef<HTMLDivElement>(null);
   const curRef = useRef<HTMLDivElement>(null);
@@ -163,16 +163,18 @@ export function Saga(ctx: Ctx & { open?: number }) {
 
   const L = across ? layout(count, across, wide) : undefined;
   const regions = L
-    ? Array.from({ length: Math.ceil(count / PER_REGION) }, (_, r) => {
-        const a = L.points[r * PER_REGION]!;
-        const b = L.points[Math.min(count, (r + 1) * PER_REGION) - 1]!;
-        const info = levelInfo(a.n);
-        return { a, b, info, t: topicById(info.topic) };
-      })
+    ? L.points
+        .filter((p) => levelInfo(p.n).inRegion === 1)
+        .map((a) => {
+          const [, last] = regionRange(a.n);
+          const b = L.points[Math.min(count, last) - 1]!;
+          const info = levelInfo(a.n);
+          return { a, b, info, t: topicById(info.topic) };
+        })
     : [];
   const half = 66;
   const [rFirst, rLast] = regionRange(cur);
-  const passedHere = Array.from({ length: PER_REGION }, (_, k) => rFirst + k).filter(
+  const passedHere = Array.from({ length: rLast - rFirst + 1 }, (_, k) => rFirst + k).filter(
     (n) => data.progress.levels[String(n)],
   ).length;
 
@@ -249,7 +251,8 @@ export function Saga(ctx: Ctx & { open?: number }) {
             {L.points.map((p) => {
               const passed = data.progress.levels[String(p.n)];
               const isCur = p.n === cur;
-              const regionEndHere = levelInfo(p.n).inRegion === PER_REGION;
+              const here = levelInfo(p.n);
+              const regionEndHere = here.inRegion === here.regionSize;
               return (
                 <div
                   key={p.n}

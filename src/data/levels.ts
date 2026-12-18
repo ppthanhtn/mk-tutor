@@ -23,7 +23,16 @@ export const REGION_ORDER: TopicId[] = [
   "daily",
 ];
 export const PER_REGION = 6;
-export const PER_ROUND = REGION_ORDER.length * PER_REGION;
+/** Regions shorter than PER_REGION: Người thân has only a few photos. */
+const SHORT_REGIONS: Partial<Record<TopicId, number>> = { faces: 3 };
+/** How many levels a region of this topic has. */
+export const regionSize = (topic: TopicId): number => SHORT_REGIONS[topic] ?? PER_REGION;
+/** The first level (0-based, within a round) of each region. */
+const REGION_START = REGION_ORDER.reduce<number[]>(
+  (acc, t, k) => [...acc, k === 0 ? 0 : acc[k - 1]! + regionSize(REGION_ORDER[k - 1]!)],
+  [],
+);
+export const PER_ROUND = REGION_ORDER.reduce((s, t) => s + regionSize(t), 0);
 
 export interface LevelInfo {
   /** 1-based level number on the road. */
@@ -33,8 +42,10 @@ export interface LevelInfo {
   /** 0-based region number on the whole road (it keeps counting in later rounds). */
   region: number;
   topic: TopicId;
-  /** 1..PER_REGION */
+  /** 1..regionSize */
   inRegion: number;
+  /** Levels in this region. */
+  regionSize: number;
   size: 5 | 10;
   label: string;
 }
@@ -43,7 +54,8 @@ export function levelInfo(n: number): LevelInfo {
   const i = Math.max(1, Math.floor(n)) - 1;
   const round = Math.floor(i / PER_ROUND);
   const inRound = i % PER_ROUND;
-  const regionInRound = Math.floor(inRound / PER_REGION);
+  let regionInRound = REGION_ORDER.length - 1;
+  while (REGION_START[regionInRound]! > inRound) regionInRound--;
   const topic = REGION_ORDER[regionInRound] ?? "daily";
   const region = round * REGION_ORDER.length + regionInRound;
   return {
@@ -51,7 +63,8 @@ export function levelInfo(n: number): LevelInfo {
     round,
     region,
     topic,
-    inRegion: (inRound % PER_REGION) + 1,
+    inRegion: inRound - REGION_START[regionInRound]! + 1,
+    regionSize: regionSize(topic),
     size: round === 0 ? 5 : 10,
     label: `Vùng ${region + 1} · ${topicById(topic).name}${round > 0 ? ` (vòng ${round + 1})` : ""}`,
   };
@@ -86,6 +99,7 @@ export function totalStars(d: AppData): number {
 
 /** Levels of the region that holds level n: [first, last]. */
 export function regionRange(n: number): [number, number] {
-  const first = Math.floor((n - 1) / PER_REGION) * PER_REGION + 1;
-  return [first, first + PER_REGION - 1];
+  const info = levelInfo(n);
+  const first = info.n - info.inRegion + 1;
+  return [first, first + info.regionSize - 1];
 }

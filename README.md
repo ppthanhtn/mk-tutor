@@ -1,7 +1,7 @@
 # MK Tutor – Cùng học vui
 
 Web học chữ và làm toán cho trẻ, chơi theo **bản đồ màn chơi**: một con đường nhiều màn, chia thành
-vùng 6 màn theo chủ đề (chữ và toán xen kẽ, 84 màn một vòng). Mỗi màn có 5 câu hỏi ngẫu nhiên có
+vùng 6 màn theo chủ đề (vùng đầu Người thân 3 màn; chữ và toán xen kẽ, 87 màn một vòng). Mỗi màn có 5 câu hỏi ngẫu nhiên có
 hình, bé **gõ** câu trả lời. Câu trả lời đúng khi có **từ khóa** của câu (vd "nâu" trong "con chó màu
 nâu"). Xong màn thì mở màn sau, được 1–3 sao (theo số câu đúng ngay lần đầu) và một sticker mới cho
 lần qua màn đầu tiên. Từ vòng 2 mỗi màn có 10 câu.
