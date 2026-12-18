@@ -4,20 +4,20 @@ import { currentLevel, levelInfo, PER_ROUND, playTopic, regionRange, starsFor, t
 describe("levelInfo", () => {
   it("walks regions of 6 levels in the set order", () => {
     expect(levelInfo(1)).toMatchObject({
-      topic: "self",
+      topic: "family",
       inRegion: 1,
       size: 5,
       region: 0,
-      label: "Vùng 1 · Bản thân",
+      label: "Vùng 1 · Gia đình",
     });
-    expect(levelInfo(6)).toMatchObject({ topic: "self", inRegion: 6 });
-    expect(levelInfo(7)).toMatchObject({ topic: "family", inRegion: 1, label: "Vùng 2 · Gia đình" });
+    expect(levelInfo(6)).toMatchObject({ topic: "family", inRegion: 6 });
+    expect(levelInfo(7)).toMatchObject({ topic: "self", inRegion: 1, label: "Vùng 2 · Bản thân" });
     expect(levelInfo(19).topic).toBe("add");
     expect(levelInfo(PER_ROUND).topic).toBe("daily");
   });
   it("starts round 2 with 10 questions after the last region", () => {
-    expect(levelInfo(PER_ROUND + 1)).toMatchObject({ topic: "self", round: 1, size: 10, region: 14 });
-    expect(levelInfo(PER_ROUND + 1).label).toBe("Vùng 15 · Bản thân (vòng 2)");
+    expect(levelInfo(PER_ROUND + 1)).toMatchObject({ topic: "family", round: 1, size: 10, region: 14 });
+    expect(levelInfo(PER_ROUND + 1).label).toBe("Vùng 15 · Gia đình (vòng 2)");
   });
   it("gives the region's first and last level", () => {
     expect(regionRange(9)).toEqual([7, 12]);
@@ -42,12 +42,12 @@ describe("progress on the map", () => {
   });
   it("asks Hằng ngày in a Bản thân level until the child's name is set", () => {
     const d = emptyData();
-    expect(playTopic(levelInfo(1), d)).toBe("daily");
+    expect(playTopic(levelInfo(7), d)).toBe("daily");
     d.profile.name = "An";
-    expect(playTopic(levelInfo(1), d)).toBe("self");
+    expect(playTopic(levelInfo(7), d)).toBe("self");
     for (const m of d.family) m.name = "";
     // General family questions need no names.
-    expect(playTopic(levelInfo(7), d)).toBe("family");
+    expect(playTopic(levelInfo(1), d)).toBe("family");
     expect(playTopic(levelInfo(19), d)).toBe("add");
   });
 });
