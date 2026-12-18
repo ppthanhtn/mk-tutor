@@ -316,7 +316,7 @@ function familyQuestions(d: AppData): Question[] {
   return perPerson;
 }
 
-/** Người thân: every family photo, one by one, "Người này tên gì?". */
+/** Người thân: every family photo, one by one, "Người này là ai?". */
 function faceQuestions(d: AppData): Question[] {
   return d.family.flatMap((m) => {
     const photo = photoOf(m);
@@ -340,7 +340,7 @@ function faceQuestions(d: AppData): Question[] {
       {
         id: `faces:${m.id}`,
         topic: "faces",
-        q: "Người này tên gì?",
+        q: "Người này là ai?",
         keys,
         full,
         pic: { kind: "photo", src: photo },

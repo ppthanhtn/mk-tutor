@@ -63,7 +63,7 @@ describe("Người thân", () => {
 
   it("asks the name of everyone in a photo", () => {
     expect(pool).toHaveLength(10);
-    for (const q of pool) expect(q).toMatchObject({ q: "Người này tên gì?", pic: { kind: "photo" } });
+    for (const q of pool) expect(q).toMatchObject({ q: "Người này là ai?", pic: { kind: "photo" } });
   });
   it("takes the name, or who the person is when only one person is that", () => {
     expect(check("Thanh", byId("faces:ba").keys, true).ok).toBe(true);
