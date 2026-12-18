@@ -15,12 +15,13 @@ export const Arrow = ({ size = 32 }: { size?: number }) => (
     <path d="M5 12h14M13 6l6 6-6 6" />
   </svg>
 );
-export const Star = ({ size = 26 }: { size?: number }) => (
+/** `off`: an empty star (a star not earned yet). */
+export const Star = ({ size = 26, off = false }: { size?: number; off?: boolean }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
     <path
       d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"
-      fill="#FFB800"
-      stroke="#1E2A4A"
+      fill={off ? "#FFFFFF" : "#FFB800"}
+      stroke={off ? "#8A93AD" : "#1E2A4A"}
       strokeWidth="1.5"
       strokeLinejoin="round"
     />

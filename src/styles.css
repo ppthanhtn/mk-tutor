@@ -805,3 +805,285 @@ label {
   justify-content: center;
   color: var(--ink);
 }
+
+/* ---------- Level map ---------- */
+.saga {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--cream);
+}
+.saga-top {
+  padding: 16px max(24px, env(safe-area-inset-right)) 8px max(24px, env(safe-area-inset-left));
+  position: relative;
+  z-index: 2;
+}
+.saga-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  justify-content: center;
+  overscroll-behavior: contain;
+}
+.saga-scroll.wide {
+  overflow-x: auto;
+  overflow-y: hidden;
+  justify-content: flex-start;
+}
+.saga-world {
+  position: relative;
+  flex-shrink: 0;
+}
+.saga-banner {
+  position: absolute;
+  color: #fff;
+  border: 4px solid var(--ink);
+  border-radius: 20px;
+  box-shadow: 0 5px 0 var(--ink);
+  padding: 2px 16px;
+  font-size: 22px;
+  white-space: nowrap;
+  z-index: 1;
+}
+.saga-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.saga-stars {
+  display: flex;
+  gap: 2px;
+  margin-bottom: -8px;
+  position: relative;
+  z-index: 1;
+}
+.node {
+  border-radius: 50%;
+  border: 5px solid var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+}
+.node.done {
+  width: 84px;
+  height: 84px;
+  background: var(--green);
+  color: #fff;
+  box-shadow: 0 6px 0 var(--ink);
+  font-size: 36px;
+}
+.node.current {
+  position: absolute;
+  inset: 0;
+  background: var(--yellow);
+  color: var(--ink);
+  border-width: 6px;
+  box-shadow: 0 7px 0 var(--ink);
+  font-size: 48px;
+}
+.node.locked {
+  width: 72px;
+  height: 72px;
+  background: #d7dbe6;
+  border: 4px solid #8a93ad;
+  color: #5b6480;
+  font-size: 20px;
+  cursor: default;
+}
+.node:active:not(.locked) {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 var(--ink);
+}
+.node-cur-wrap {
+  position: relative;
+  width: 112px;
+  height: 112px;
+}
+.node-pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--yellow);
+  animation: node-pulse 1.4s ease-out infinite;
+}
+@keyframes node-pulse {
+  from {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  to {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+.node-me {
+  background: #fff;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  padding: 2px 10px 2px 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-weight: 800;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.node-me img {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  object-fit: cover;
+}
+.node-crown {
+  margin-top: 6px;
+  background: #7b5cfa;
+  color: #fff;
+  border-radius: 12px;
+  padding: 1px 10px;
+  font-weight: 800;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.saga-bottom {
+  padding: 8px 16px max(16px, env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: center;
+  position: relative;
+  z-index: 2;
+}
+.saga-bar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 10px 12px 10px 24px;
+  border-radius: 30px;
+}
+
+/* Level start popup */
+.level-card {
+  position: relative;
+  width: min(600px, 92vw);
+  border-radius: 40px;
+  padding: 56px 36px 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  text-align: center;
+  margin-top: 30px;
+}
+.level-tag {
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--green);
+  color: #fff;
+  border: 5px solid var(--ink);
+  border-radius: 24px;
+  box-shadow: 0 6px 0 var(--ink);
+  padding: 2px 32px;
+  font-size: 38px;
+  white-space: nowrap;
+}
+.level-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+}
+.level-facts {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.level-facts > div {
+  border-radius: 24px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.sticker-q {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px dashed #c2255c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  color: #c2255c;
+}
+
+/* Level done */
+.level-done {
+  background: #2b3a8c;
+  color: #fff;
+}
+.level-done-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  text-align: center;
+  max-width: 800px;
+  position: relative;
+}
+.level-sticker {
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 20px 28px;
+  border-radius: 36px;
+}
+.level-sticker-pic {
+  width: 130px;
+  height: 130px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 6px solid var(--yellow);
+  box-shadow: 0 0 0 5px var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 76px;
+}
+.level-open {
+  background: var(--green);
+  border: 4px solid var(--ink);
+  border-radius: 20px;
+  padding: 6px 18px;
+  font-weight: 800;
+  font-size: 22px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .node-pulse {
+    animation: none;
+  }
+}
+.overlay:has(.level-card) {
+  overflow-y: auto;
+  padding: 40px 0;
+}
+.contents {
+  display: contents;
+}

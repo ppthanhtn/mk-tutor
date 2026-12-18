@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import type { Ctx } from "../app";
 import { CameraDialog } from "../components/CameraDialog";
 import { Back } from "../components/Icons";
+import { currentLevel, levelInfo } from "../data/levels";
 import { poolFor } from "../data/questions";
 import { ALL_TOPICS, topicById, WORD_TOPICS } from "../data/topics";
 import { fileToSquareJpeg } from "../lib/image";
@@ -219,7 +220,7 @@ function Rules({ data, mutate }: Ctx) {
     <section className="panel">
       <h2>Luật chơi</h2>
       <div className="row" style={{ justifyContent: "space-between" }}>
-        <span style={{ fontWeight: 700 }}>Số câu mỗi chặng</span>
+        <span style={{ fontWeight: 700 }}>Số câu mỗi màn</span>
         <div className="row" style={{ background: "#eef0f6", borderRadius: 12, padding: 4, gap: 4 }}>
           {([5, 10] as const).map((n) => (
             <button
@@ -266,7 +267,7 @@ function Rules({ data, mutate }: Ctx) {
         }
       />
       <Toggle
-        label="Chỉ có quà khi đúng hết ngay lần đầu"
+        label="Chỉ qua màn khi đúng hết ngay lần đầu"
         checked={s.strict}
         onChange={(v) =>
           mutate((d) => {
@@ -275,7 +276,8 @@ function Rules({ data, mutate }: Ctx) {
         }
       />
       <p className="muted" style={{ fontSize: 14 }}>
-        Tắt mục cuối: sai thì thử lại, xong chặng vẫn có quà.
+        Tắt mục cuối: sai thì thử lại, chơi hết màn là qua màn và có sticker. Từ vòng 2 (sau màn 84) mỗi màn
+        luôn có 10 câu.
       </p>
     </section>
   );
@@ -458,6 +460,7 @@ function Bank({
 }
 
 function Report({ data }: Ctx) {
+  const passed = Object.values(data.progress.levels);
   const all = WORD_TOPICS.flatMap((t) => poolFor(t.id, data));
   const missed = all
     .map((q) => ({ q, s: data.progress.stats[q.id] }))
@@ -468,16 +471,10 @@ function Report({ data }: Ctx) {
     <section className="panel">
       <h2>Bé đang học thế nào</h2>
       <p style={{ fontWeight: 700 }}>
-        {data.progress.stars} sao · {data.progress.stickers.length} sticker ·{" "}
-        {Object.values(data.progress.stages).reduce((n, s) => n + s.done, 0)} chặng đã chơi
+        {data.progress.stars} sao · {data.progress.stickers.length} sticker · đang ở màn {currentLevel(data)}{" "}
+        ({levelInfo(currentLevel(data)).label}) · {passed.length} màn đã qua,{" "}
+        {passed.filter((l) => l.stars === 3).length} màn 3 sao
       </p>
-      <div className="row" style={{ gap: 6 }}>
-        {ALL_TOPICS.filter((t) => data.progress.stages[t.id]).map((t) => (
-          <span key={t.id} className="kw" style={{ background: t.bg }}>
-            {t.name}: {data.progress.stages[t.id]!.won}/{data.progress.stages[t.id]!.done}
-          </span>
-        ))}
-      </div>
       <strong>Câu bé hay sai (nên dạy thêm)</strong>
       {missed.length === 0 ? (
         <p className="muted">Chưa có.</p>
@@ -500,7 +497,7 @@ function Report({ data }: Ctx) {
 function ResetBox({ data, replace }: Ctx & { replace: (d: AppData) => void }) {
   const [armed, setArmed] = useState<"results" | "all">();
   const [msg, setMsg] = useState("");
-  const stages = Object.values(data.progress.stages).reduce((n, s) => n + s.done, 0);
+  const levels = Object.keys(data.progress.levels).length;
   const answered = Object.keys(data.progress.stats).length;
   const run = (what: "results" | "all") => {
     if (armed !== what) {
@@ -525,8 +522,8 @@ function ResetBox({ data, replace }: Ctx & { replace: (d: AppData) => void }) {
     <section className="panel">
       <h2>Xóa bài đã làm</h2>
       <p className="muted" style={{ fontSize: 14 }}>
-        Luôn giữ lại: thông tin của bé, gia đình, luật chơi và câu hỏi ba đã thêm. Đang có {stages} chặng đã
-        chơi, {answered} câu đã trả lời, {data.progress.stars} sao, {data.progress.stickers.length} sticker.
+        Luôn giữ lại: thông tin của bé, gia đình, luật chơi và câu hỏi ba đã thêm. Đang có {levels} màn đã
+        qua, {answered} câu đã trả lời, {data.progress.stars} sao, {data.progress.stickers.length} sticker.
       </p>
       <div
         style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: 10, alignItems: "center" }}
@@ -535,7 +532,7 @@ function ResetBox({ data, replace }: Ctx & { replace: (d: AppData) => void }) {
           <strong>Xóa kết quả làm bài</strong>
           <br />
           <span className="muted" style={{ fontSize: 14 }}>
-            Số chặng, thống kê đúng/sai, danh sách câu hay sai. Bé vẫn giữ sao và sticker.
+            Thống kê đúng/sai và danh sách câu hay sai. Bé vẫn giữ bản đồ (các màn đã qua), sao và sticker.
           </span>
         </span>
         {btn("results", "Xóa kết quả")}
@@ -543,7 +540,7 @@ function ResetBox({ data, replace }: Ctx & { replace: (d: AppData) => void }) {
           <strong>Xóa toàn bộ tiến độ</strong>
           <br />
           <span className="muted" style={{ fontSize: 14 }}>
-            Như trên, và xóa luôn sao và sticker.
+            Như trên, và xóa luôn bản đồ, sao và sticker: bé chơi lại từ màn 1.
           </span>
         </span>
         {btn("all", "Xóa tất cả")}

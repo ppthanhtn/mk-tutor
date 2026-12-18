@@ -22,21 +22,28 @@ export function Gate({ go }: Ctx) {
         <label htmlFor="gate" style={{ fontWeight: 700 }}>
           Dành cho người lớn: {a} × {b} = ?
         </label>
-        <input
-          id="gate"
-          className="field"
-          style={{ width: 140, textAlign: "center", fontSize: 22 }}
-          inputMode="numeric"
-          autoFocus
-          value={v}
-          onChange={(e) => {
-            setV(e.target.value);
-            setBad(false);
+        {/* A form, so the Enter / ✓ key of a phone or tablet keyboard (Gboard) submits too:
+            Android often sends no usable Enter key event while a word is being typed. */}
+        <form
+          className="contents"
+          onSubmit={(e) => {
+            e.preventDefault();
+            ok();
           }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") ok();
-          }}
-        />
+        >
+          <input
+            id="gate"
+            className="field"
+            style={{ width: 140, textAlign: "center", fontSize: 22 }}
+            inputMode="numeric"
+            autoFocus
+            value={v}
+            onChange={(e) => {
+              setV(e.target.value);
+              setBad(false);
+            }}
+          />
+        </form>
         {bad && <p style={{ color: "#c92a2a", fontWeight: 700 }}>Chưa đúng.</p>}
         <div className="row">
           <button type="button" className="pbtn" onClick={() => go({ to: "map" })}>

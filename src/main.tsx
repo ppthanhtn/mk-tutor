@@ -19,7 +19,7 @@ watchKeyboard();
 void navigator.storage?.persist?.();
 // Offline after the first visit when the app is served from a web address (not file://).
 if ("serviceWorker" in navigator && location.protocol.startsWith("http") && import.meta.env.PROD) {
-  void navigator.serviceWorker.register("./sw.js");
+  void navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" });
 }
 
 const root = document.getElementById("root");

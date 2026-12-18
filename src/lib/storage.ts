@@ -66,8 +66,13 @@ export const dataSchema = z.object({
     stars: z.number().int().min(0),
     /** Sticker ids, in the order they were won (a sticker may come back once all are won). */
     stickers: z.array(z.string()),
+    /** Old topic-by-topic stages (before the level map); kept so old data still reads. */
     stages: z.record(z.string(), z.object({ done: z.number().int().min(0), won: z.number().int().min(0) })),
     stats: z.record(z.string(), statSchema),
+    /** Passed levels of the map, by level number: best stars and how often it was played. */
+    levels: z
+      .record(z.string(), z.object({ stars: z.number().int().min(1).max(3), plays: z.number().int().min(1) }))
+      .default({}),
   }),
 });
 export type AppData = z.infer<typeof dataSchema>;
@@ -83,7 +88,7 @@ export function emptyData(): AppData {
     ],
     settings: { stageSize: 5, acceptNoAccents: true, allowHint: true, strict: false },
     custom: [],
-    progress: { stars: 0, stickers: [], stages: {}, stats: {} },
+    progress: { stars: 0, stickers: [], stages: {}, stats: {}, levels: {} },
   };
 }
 
@@ -133,9 +138,9 @@ export const newId = () => Math.random().toString(36).slice(2, 10);
 /**
  * Clears what the child has done, never who they are or how the app is set up: the profile, the
  * family, the settings and Ba's own questions always stay.
- * - "results": the record of past stages and answers (stats used for "hay sai" and for choosing
- *   questions); stars and stickers stay, so the child keeps what they won.
- * - "all": also the stars and stickers: a fresh start.
+ * - "results": the right/wrong record of every question (the "hay sai" list, and what makes
+ *   missed questions come back more often). The map, stars and stickers stay.
+ * - "all": also the map, stars and stickers: a fresh start from level 1.
  */
 export function clearProgress(d: AppData, what: "results" | "all"): AppData {
   const fresh = emptyData().progress;

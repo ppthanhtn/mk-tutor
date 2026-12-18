@@ -1,18 +1,29 @@
 import { useCallback, useEffect, useState } from "react";
 import { type AppData, load, save, type TopicId } from "./lib/storage";
+import { RESUMED_AFTER_UPDATE, useAutoUpdate } from "./lib/update";
 import { Gate } from "./screens/Gate";
-import { MapScreen } from "./screens/MapScreen";
+import { LevelDone } from "./screens/LevelDone";
 import { Parent } from "./screens/Parent";
 import { Play } from "./screens/Play";
-import { Reward } from "./screens/Reward";
+import { Saga } from "./screens/Saga";
 import { Stickers } from "./screens/Stickers";
 import { Welcome } from "./screens/Welcome";
 
 export type Screen =
   | { to: "welcome" }
-  | { to: "map" }
-  | { to: "play"; topic: TopicId; run: number }
-  | { to: "reward"; topic: TopicId; sticker: string }
+  | { to: "map"; open?: number }
+  | { to: "play"; level: number; run: number }
+  | {
+      to: "levelDone";
+      level: number;
+      topic: TopicId;
+      firstTry: number;
+      size: number;
+      stars: 1 | 2 | 3;
+      passed: boolean;
+      best: number;
+      sticker?: string;
+    }
   | { to: "stickers" }
   | { to: "gate" }
   | { to: "parent" };
@@ -27,7 +38,9 @@ export interface Ctx {
 
 export function App() {
   const [data, setData] = useState<AppData>(load);
-  const [screen, setScreen] = useState<Screen>({ to: "welcome" });
+  const [screen, setScreen] = useState<Screen>(() =>
+    RESUMED_AFTER_UPDATE && data.profile.name ? { to: "map" } : { to: "welcome" },
+  );
   const [saveFailed, setSaveFailed] = useState(false);
 
   useEffect(() => {
@@ -46,13 +59,15 @@ export function App() {
     window.scrollTo(0, 0);
   }, []);
   const ctx: Ctx = { data, mutate, go };
+  // A new version is switched to only on the map, never in the middle of a level or the setup.
+  useAutoUpdate(screen.to === "map");
 
   return (
     <>
       {screen.to === "welcome" && <Welcome {...ctx} />}
-      {screen.to === "map" && <MapScreen {...ctx} />}
-      {screen.to === "play" && <Play key={`${screen.topic}-${screen.run}`} {...ctx} topic={screen.topic} />}
-      {screen.to === "reward" && <Reward {...ctx} topic={screen.topic} sticker={screen.sticker} />}
+      {screen.to === "map" && <Saga key={screen.open ?? 0} {...ctx} open={screen.open} />}
+      {screen.to === "play" && <Play key={`${screen.level}-${screen.run}`} {...ctx} level={screen.level} />}
+      {screen.to === "levelDone" && <LevelDone {...ctx} {...screen} />}
       {screen.to === "stickers" && <Stickers {...ctx} />}
       {screen.to === "gate" && <Gate {...ctx} />}
       {screen.to === "parent" && <Parent {...ctx} replace={setData} />}

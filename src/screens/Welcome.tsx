@@ -105,20 +105,27 @@ export function Welcome({ data, mutate, go }: Ctx) {
             <label htmlFor="kid-name" className="head" style={{ fontSize: 30 }}>
               Bạn tên gì?
             </label>
-            <input
-              id="kid-name"
-              className={`input-big${wrong ? " shake" : ""}`}
-              key={wrong}
-              value={name}
-              autoComplete="off"
-              autoCapitalize="none"
-              enterKeyHint="done"
-              autoFocus
-              onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.nativeEvent.isComposing) next();
+            {/* A form, so the Enter / ✓ key of a phone or tablet keyboard (Gboard) submits too:
+                Android often sends no usable Enter key event while a word is being typed. */}
+            <form
+              className="contents"
+              onSubmit={(e) => {
+                e.preventDefault();
+                next();
               }}
-            />
+            >
+              <input
+                id="kid-name"
+                className={`input-big${wrong ? " shake" : ""}`}
+                key={wrong}
+                value={name}
+                autoComplete="off"
+                autoCapitalize="none"
+                enterKeyHint="done"
+                autoFocus
+                onChange={(e) => setName(e.target.value)}
+              />
+            </form>
             <p className="muted" style={{ fontSize: 18 }}>
               {wrong > 0 && known
                 ? `Gần đúng rồi! Tên của bạn là: ${known}`

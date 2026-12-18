@@ -40,14 +40,15 @@ describe("clearProgress", () => {
       stickers: ["s1", "s2"],
       stages: { add: { done: 3, won: 2 } },
       stats: { "animals:mèo": { ok: 2, bad: 1 } },
+      levels: { "1": { stars: 3, plays: 1 }, "2": { stars: 2, plays: 2 } },
     };
     return d;
   };
 
-  it("results: forgets stages and answers, keeps stars, stickers and the whole setup", () => {
+  it("results: forgets the right/wrong record, keeps the map, stars, stickers and the setup", () => {
     const d = filled();
     const r = clearProgress(d, "results");
-    expect(r.progress).toEqual({ stars: 120, stickers: ["s1", "s2"], stages: {}, stats: {} });
+    expect(r.progress).toEqual({ ...d.progress, stages: {}, stats: {} });
     expect({ ...r, progress: null }).toEqual({ ...d, progress: null });
   });
 
@@ -62,5 +63,37 @@ describe("clearProgress", () => {
     const d = filled();
     clearProgress(d, "all");
     expect(d.progress.stars).toBe(120);
+  });
+});
+
+describe("data saved by older versions", () => {
+  // Exactly what the first released version (topic stages, no level map) stored.
+  const v1 = {
+    v: 1,
+    profile: { name: "An", photo: "data:image/jpeg;base64,x", age: "10", grade: "", gender: "" },
+    family: [{ id: "ba", role: "Ba", name: "Tuấn", photo: "data:image/jpeg;base64,y" }],
+    settings: { stageSize: 5, acceptNoAccents: true, allowHint: true, strict: false },
+    custom: [
+      { id: "c1", topic: "animals", q: "Con gì đây?", keys: "mèo", photo: "data:image/jpeg;base64,z" },
+    ],
+    progress: {
+      stars: 95,
+      stickers: ["s3", "s9"],
+      stages: { add: { done: 2, won: 2 } },
+      stats: { "animals:mèo": { ok: 3, bad: 1 } },
+    },
+  };
+
+  it("loads after an update with everything kept and an empty level map", () => {
+    localStorage.setItem("mk-tutor:v1", JSON.stringify(v1));
+    const d = load();
+    expect(d.profile).toEqual(v1.profile);
+    expect(d.family).toEqual(v1.family);
+    expect(d.custom).toEqual(v1.custom);
+    expect(d.progress).toEqual({ ...v1.progress, levels: {} });
+  });
+
+  it("imports an old exported file the same way", () => {
+    expect(parseData(v1).progress.stickers).toEqual(["s3", "s9"]);
   });
 });

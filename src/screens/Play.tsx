@@ -1,17 +1,16 @@
 import { useMemo, useState } from "react";
 import type { Ctx } from "../app";
 import { Arrow, Bulb, Check, Star } from "../components/Icons";
-import { LateButton } from "../components/LateButton";
 import { Picture } from "../components/Picture";
 import { useLateFocus } from "../components/useLateFocus";
 import { COLOR_SWATCHES, type Question } from "../data/bank";
+import { levelInfo, playTopic, starsFor } from "../data/levels";
 import { buildStage, isMath } from "../data/questions";
 import { pickSticker } from "../data/stickers";
 import { topicById } from "../data/topics";
-import type { TopicId } from "../lib/storage";
 import { check, hintOf, mainKey, segments, words } from "../lib/text";
 
-type Phase = "ask" | "right" | "wrong" | "done";
+type Phase = "ask" | "right" | "wrong";
 
 /** Text with the words that hit a keyword highlighted. */
 function Marked({ text, keys }: { text: string; keys: string }) {
@@ -62,16 +61,23 @@ function NextButton({ last, onClick }: { last: boolean; onClick: () => void }) {
   const ref = useLateFocus<HTMLButtonElement>();
   return (
     <button ref={ref} type="button" className="btn btn-blue btn-big" onClick={onClick}>
-      {last ? "Xong chặng" : "Câu tiếp theo"} <Arrow />
+      {last ? "Xong màn" : "Câu tiếp theo"} <Arrow />
     </button>
   );
 }
 
-export function Play({ data, mutate, go, topic }: Ctx & { topic: TopicId }) {
+/** How many questions level n asks: 5 (or 10 if Ba chose 10), and always 10 from round 2. */
+export function levelSize(level: number, stageSize: number) {
+  return Math.max(levelInfo(level).size, stageSize);
+}
+
+export function Play({ data, mutate, go, level }: Ctx & { level: number }) {
+  const info = levelInfo(level);
+  // Fixed when the level starts, like the questions: nothing changes under the child.
+  const [topic] = useState(() => playTopic(info, data));
   const t = topicById(topic);
   const settings = data.settings;
-  // The stage is fixed when it starts; it never changes under the child.
-  const [qs] = useState<Question[]>(() => buildStage(topic, data));
+  const [qs] = useState<Question[]>(() => buildStage(topic, data, levelSize(level, settings.stageSize)));
   const [i, setI] = useState(0);
   const [phase, setPhase] = useState<Phase>("ask");
   const [input, setInput] = useState("");
@@ -125,20 +131,34 @@ export function Play({ data, mutate, go, topic }: Ctx & { topic: TopicId }) {
       setPhase("ask");
       return;
     }
-    const perfect = firsts.length === n && firsts.every(Boolean);
-    const won = settings.strict ? perfect : true;
-    const sticker = won ? pickSticker(data.progress.stickers) : undefined;
+    const firstTry = firsts.filter(Boolean).length;
+    const stars = starsFor(firstTry, n);
+    // Strict mode (Ba's setting): a level only counts when every answer was right the first time.
+    const passed = settings.strict ? stars === 3 : true;
+    const before = data.progress.levels[String(level)];
+    // One new sticker the first time a level is passed; replays only improve the stars.
+    const sticker = passed && !before ? pickSticker(data.progress.stickers) : undefined;
     mutate((d) => {
-      const s = d.progress.stages[topic] ?? { done: 0, won: 0 };
-      s.done++;
-      if (sticker) {
-        s.won++;
-        d.progress.stickers.push(sticker.id);
+      if (passed) {
+        const l = d.progress.levels[String(level)];
+        d.progress.levels[String(level)] = {
+          stars: Math.max(l?.stars ?? 1, stars) as 1 | 2 | 3,
+          plays: (l?.plays ?? 0) + 1,
+        };
       }
-      d.progress.stages[topic] = s;
+      if (sticker) d.progress.stickers.push(sticker.id);
     });
-    if (sticker) go({ to: "reward", topic, sticker: sticker.id });
-    else setPhase("done");
+    go({
+      to: "levelDone",
+      level,
+      topic,
+      firstTry,
+      size: n,
+      stars,
+      passed,
+      best: Math.max(before?.stars ?? 0, stars),
+      sticker: sticker?.id,
+    });
   };
 
   const retry = () => {
@@ -188,7 +208,7 @@ export function Play({ data, mutate, go, topic }: Ctx & { topic: TopicId }) {
           </svg>
         </button>
         <div className="pill head" style={{ background: t.bg, fontSize: 22 }}>
-          {t.name}
+          Màn {level} · {t.name}
         </div>
         <div className="pill">
           <Star />
@@ -371,20 +391,27 @@ export function Play({ data, mutate, go, topic }: Ctx & { topic: TopicId }) {
             <label htmlFor="copy" className="head" style={{ fontSize: 26 }}>
               Gõ lại chữ <span style={{ color: "var(--blue)" }}>{mainKey(q.keys)}</span>:
             </label>
-            <input
-              id="copy"
-              className="input-big"
-              style={{ flex: 1, minWidth: 200, height: 72, fontSize: 34 }}
-              value={copy}
-              autoFocus
-              autoComplete="off"
-              autoCapitalize="none"
-              enterKeyHint="done"
-              onChange={(e) => setCopy(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.nativeEvent.isComposing && copied) retry();
+            {/* A form, so the Enter / ✓ key of a phone or tablet keyboard (Gboard) submits too:
+                Android often sends no usable Enter key event while a word is being typed. */}
+            <form
+              className="contents"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (copied) retry();
               }}
-            />
+            >
+              <input
+                id="copy"
+                className="input-big"
+                style={{ flex: 1, minWidth: 200, height: 72, fontSize: 34 }}
+                value={copy}
+                autoFocus
+                autoComplete="off"
+                autoCapitalize="none"
+                enterKeyHint="done"
+                onChange={(e) => setCopy(e.target.value)}
+              />
+            </form>
             {copied && (
               <span className="pop" style={{ color: "var(--green)" }} role="img" aria-label="Đúng">
                 <Check size={56} />
@@ -397,43 +424,6 @@ export function Play({ data, mutate, go, topic }: Ctx & { topic: TopicId }) {
             </button>
             <button type="button" className="btn btn-sm" onClick={() => go({ to: "map" })}>
               Nghỉ một chút
-            </button>
-          </div>
-        </div>
-      </main>
-    );
-  }
-
-  if (phase === "done") {
-    const good = firsts.filter(Boolean).length;
-    return (
-      <main className="screen center">
-        <div
-          className="card"
-          style={{
-            padding: "40px 48px",
-            display: "flex",
-            flexDirection: "column",
-            gap: 20,
-            alignItems: "center",
-            maxWidth: 760,
-          }}
-        >
-          <h1 className="head" style={{ fontSize: 56 }}>
-            Xong chặng rồi!
-          </h1>
-          <p className="head" style={{ fontSize: 32 }}>
-            Đúng ngay lần đầu: <span style={{ color: "var(--green)" }}>{good}</span> / {n} câu
-          </p>
-          <p className="muted" style={{ fontSize: 22 }}>
-            Đúng hết {n} câu ngay lần đầu là được quà. Cố lên nhé!
-          </p>
-          <div className="row" style={{ justifyContent: "center", gap: 18 }}>
-            <LateButton className="btn btn-green" onClick={() => go({ to: "play", topic, run: Date.now() })}>
-              Chơi chặng mới
-            </LateButton>
-            <button type="button" className="btn btn-sm" onClick={() => go({ to: "map" })}>
-              Về bản đồ
             </button>
           </div>
         </div>
@@ -457,23 +447,30 @@ export function Play({ data, mutate, go, topic }: Ctx & { topic: TopicId }) {
             <label htmlFor="answer" style={{ fontWeight: 800, fontSize: 20 }}>
               Gõ câu trả lời của bạn:
             </label>
-            <input
-              id="answer"
-              key={`a${i}`}
-              className="input-big"
-              value={input}
-              autoFocus
-              autoComplete="off"
-              autoCapitalize="none"
-              enterKeyHint="done"
-              autoCorrect="off"
-              spellCheck={false}
-              inputMode={math ? "numeric" : "text"}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.nativeEvent.isComposing) submit();
+            {/* A form, so the Enter / ✓ key of a phone or tablet keyboard (Gboard) submits too:
+                Android often sends no usable Enter key event while a word is being typed. */}
+            <form
+              className="contents"
+              onSubmit={(e) => {
+                e.preventDefault();
+                submit();
               }}
-            />
+            >
+              <input
+                id="answer"
+                key={`a${i}`}
+                className="input-big"
+                value={input}
+                autoFocus
+                autoComplete="off"
+                autoCapitalize="none"
+                enterKeyHint="done"
+                autoCorrect="off"
+                spellCheck={false}
+                inputMode={math ? "numeric" : "text"}
+                onChange={(e) => setInput(e.target.value)}
+              />
+            </form>
             {hint && (
               <div className="hint pop">
                 <Bulb />

@@ -145,8 +145,12 @@ function weight(id: string, d: AppData): number {
  * The questions of one stage. A small pool (a family of three) is repeated in a new order rather
  * than giving a shorter stage, so a stage is always 5 or 10 questions.
  */
-export function buildStage(topic: TopicId, d: AppData, rand: () => number = Math.random): Question[] {
-  const n = d.settings.stageSize;
+export function buildStage(
+  topic: TopicId,
+  d: AppData,
+  n: number = d.settings.stageSize,
+  rand: () => number = Math.random,
+): Question[] {
   const op = topicById(topic).op;
   if (op) {
     return makeStage(op, n, rand).map((m, i) => ({
