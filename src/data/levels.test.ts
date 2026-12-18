@@ -42,6 +42,7 @@ describe("progress on the map", () => {
   });
   it("asks Hằng ngày in family levels until Ba enters a name", () => {
     const d = emptyData();
+    for (const m of d.family) m.name = "";
     expect(playTopic(levelInfo(7), d)).toBe("daily");
     d.family[0]!.name = "Tuấn";
     expect(playTopic(levelInfo(7), d)).toBe("family");

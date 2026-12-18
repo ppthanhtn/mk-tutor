@@ -41,7 +41,9 @@ describe("buildStage", () => {
     expect(buildStage("self", d)).toHaveLength(5);
   });
   it("gives nothing for an empty pool", () => {
-    expect(buildStage("family", emptyData())).toEqual([]);
+    const d = emptyData();
+    for (const m of d.family) m.name = "";
+    expect(buildStage("family", d)).toEqual([]);
   });
   it("makes math questions whose answer is the result", () => {
     const stage = buildStage("div", emptyData());

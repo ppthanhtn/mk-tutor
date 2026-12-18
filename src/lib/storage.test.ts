@@ -97,3 +97,35 @@ describe("data saved by older versions", () => {
     expect(parseData(v1).progress.stickers).toEqual(["s3", "s9"]);
   });
 });
+
+describe("family names set up from the start", () => {
+  const old = (family: { id: string; role: string; name: string }[]) => ({
+    v: 1,
+    profile: { name: "An", age: "", grade: "", gender: "" },
+    family,
+    settings: { stageSize: 5, acceptNoAccents: true, allowHint: true, strict: false },
+    custom: [],
+    progress: { stars: 0, stickers: [], stages: {}, stats: {} },
+  });
+
+  it("are there on a new install", () => {
+    expect(emptyData().family.map((m) => m.name)).toEqual(["Thanh", "Ngọc", "Triết"]);
+  });
+  it("fill only the empty names of older data, and keep names Ba typed", () => {
+    const d = parseData(
+      old([
+        { id: "ba", role: "Ba", name: "Tuấn" },
+        { id: "me", role: "Mẹ", name: "" },
+        { id: "anh2", role: "Anh 2", name: " " },
+        { id: "x1", role: "Bà", name: "" },
+      ]),
+    );
+    expect(d.family.map((m) => m.name)).toEqual(["Tuấn", "Ngọc", "Triết", ""]);
+    expect(d.familySeeded).toBe(true);
+  });
+  it("are filled once: a name Ba clears later stays cleared", () => {
+    const d = parseData(old([{ id: "ba", role: "Ba", name: "" }]));
+    d.family[0]!.name = "";
+    expect(parseData(JSON.parse(JSON.stringify(d))).family[0]!.name).toBe("");
+  });
+});
