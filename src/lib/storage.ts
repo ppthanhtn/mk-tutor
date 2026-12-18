@@ -29,6 +29,8 @@ export const memberSchema = z.object({
   role: z.string(),
   name: z.string(),
   photo,
+  /** Boy or girl, when the role does not say it (cousins). */
+  gender: z.enum(["trai", "gái"]).optional(),
 });
 export type Member = z.infer<typeof memberSchema>;
 
@@ -94,11 +96,11 @@ export const FAMILY_NAMES: Record<string, string> = { ba: "Thanh", me: "Ngọc",
 export const RELATIVES: Member[] = [
   { id: "ongnoi", role: "Ông nội", name: "" },
   { id: "banoi", role: "Bà nội", name: "" },
-  { id: "ben", role: "Anh em họ", name: "Ben" },
-  { id: "nhi", role: "Anh em họ", name: "Nhi" },
-  { id: "tuyen", role: "Anh em họ", name: "Tuyền" },
-  { id: "hai", role: "Anh em họ", name: "Hải" },
-  { id: "chip", role: "Anh em họ", name: "Chíp" },
+  { id: "ben", role: "Em họ", name: "Ben", gender: "trai" },
+  { id: "nhi", role: "Em họ", name: "Nhi", gender: "gái" },
+  { id: "tuyen", role: "Em họ", name: "Tuyền", gender: "gái" },
+  { id: "hai", role: "Em họ", name: "Hải", gender: "trai" },
+  { id: "chip", role: "Em họ", name: "Chíp", gender: "gái" },
 ];
 
 /** The child's grade and gender, set up from the start (Ba can change them). */
@@ -141,6 +143,15 @@ export function parseData(json: unknown): AppData {
   if (!d.relativesSeeded) {
     for (const r of RELATIVES) if (!d.family.some((m) => m.id === r.id)) d.family.push({ ...r });
     d.relativesSeeded = true;
+  }
+  // The cousins were first set up as "Anh em họ" with no gender: bring them up to date, unless
+  // Ba has changed them since.
+  for (const m of d.family) {
+    const r = RELATIVES.find((x) => x.id === m.id);
+    if (r && m.role === "Anh em họ") {
+      m.role = r.role;
+      if (!m.gender && r.gender) m.gender = r.gender;
+    }
   }
   return d;
 }

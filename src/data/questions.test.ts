@@ -70,9 +70,18 @@ describe("family photos", () => {
   it("asks cousins by name, never by the role they share", () => {
     expect(check("Ben", byId("family:ben:anh").keys, true).ok).toBe(true);
     expect(check("anh em họ", byId("family:ben:anh").keys, true).ok).toBe(false);
-    expect(pool.some((q) => q.q === "Anh em họ tên gì?")).toBe(false);
-    expect(check("anh họ", byId("family:nhi:la-gi").keys, true).ok).toBe(true);
-    expect(pool.some((q) => q.id === "family:ben:gioi")).toBe(false);
+    expect(pool.some((q) => q.q === "Em họ tên gì?")).toBe(false);
+    expect(check("em họ", byId("family:nhi:la-gi").keys, true).ok).toBe(true);
+    expect(check("anh họ", byId("family:nhi:la-gi").keys, true).ok).toBe(false);
+  });
+  it("knows which cousins are boys and girls", () => {
+    expect(byId("family:ben:gioi-ten")).toMatchObject({ q: "Ben là con trai hay con gái?", keys: "trai" });
+    expect(byId("family:nhi:gioi-ten").keys).toBe("gái");
+    expect(byId("family:ben:ho").keys).toBe("em họ");
+    expect(byId("family:ben:ho").q).toMatch(/anh họ/);
+    expect(byId("family:nhi:ho").q).toMatch(/chị họ/);
+    expect(byId("family:ho:may").keys).toBe("5 | năm");
+    expect(check("Chíp", byId("family:ho:ke").keys, true).ok).toBe(true);
   });
   it("accepts just 'anh' for Anh 2", () => {
     expect(check("anh", byId("family:anh2:ai").keys, true).ok).toBe(true);

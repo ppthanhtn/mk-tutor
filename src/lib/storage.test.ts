@@ -178,3 +178,17 @@ describe("relatives set up from the start", () => {
     expect(parseData(JSON.parse(JSON.stringify(d))).family.some((m) => m.id === "nhi")).toBe(false);
   });
 });
+
+describe("cousins set up as 'Anh em họ' before", () => {
+  it("become 'Em họ' with their gender, unless Ba changed the role", () => {
+    const d = parseData({
+      ...emptyData(),
+      family: [
+        { id: "ben", role: "Anh em họ", name: "Ben" },
+        { id: "nhi", role: "Bạn", name: "Nhi" },
+      ],
+    });
+    expect(d.family[0]).toMatchObject({ role: "Em họ", gender: "trai" });
+    expect(d.family[1]).toMatchObject({ role: "Bạn" });
+  });
+});

@@ -29,7 +29,7 @@ function roleFacts(role: string): { gender?: "trai" | "gái"; callsYou?: string 
   return {};
 }
 
-/** Cousins ("Anh em họ", "Chị họ"…): not one person, older or younger, boy or girl. */
+/** Cousins ("Em họ", "Anh họ", "Anh em họ"…): a role several people may share. */
 function isCousin(role: string): boolean {
   return /(^|\s)họ$/i.test(role.trim().normalize("NFC"));
 }
@@ -43,7 +43,8 @@ function isHousehold(role: string): boolean {
 /** The keywords for a role: "Anh 2" is also just "anh". */
 function roleKeys(role: string): string {
   const r = role.trim();
-  if (isCousin(r)) return `${r} | anh họ | chị họ | em họ`;
+  if (/^anh em họ$/i.test(r)) return `${r} | anh họ | chị họ | em họ`;
+  if (isCousin(r)) return r;
   const m = r.match(/^(\S+) \d+$/);
   return m ? `${r} | ${m[1]}` : r;
 }
@@ -140,7 +141,7 @@ function familyQuestions(d: AppData): Question[] {
   const roleCount = (role: string) =>
     people.filter((x) => x.role.toLowerCase() === role.toLowerCase()).length;
   const unique = people.filter((m) => m.name.trim() && roleCount(m.role) === 1);
-  return people.flatMap((m) => {
+  const perPerson = people.flatMap((m) => {
     const name = m.name.trim();
     const role = m.role.toLowerCase();
     const facts = roleFacts(m.role);
@@ -193,6 +194,35 @@ function familyQuestions(d: AppData): Question[] {
         q: `${name} là gì của bạn?`,
         keys: roleKeys(m.role),
         full: `${name} là ${role} của mình.`,
+      });
+    }
+    if (name && isCousin(m.role) && !/^anh em họ$/i.test(m.role.trim())) {
+      // "Ben là anh họ hay em họ?": the other choice of the same kind, said first or second in turn.
+      const kinds = ["anh họ", "chị họ", "em họ"];
+      const mine = role.trim();
+      const otherKind = kinds.find(
+        (k) =>
+          k !== mine && (mine === "em họ" ? k === (m.gender === "gái" ? "chị họ" : "anh họ") : k === "em họ"),
+      );
+      if (kinds.includes(mine) && otherKind) {
+        const [a, b] = name.length % 2 === 0 ? [mine, otherKind] : [otherKind, mine];
+        qs.push({
+          id: `family:${m.id}:ho`,
+          topic: "family",
+          q: `${name} là ${a} hay ${b}?`,
+          keys: mine,
+          full: `${name} là ${mine} của mình.`,
+        });
+      }
+    }
+    if (name && m.gender) {
+      qs.push({
+        id: `family:${m.id}:gioi-ten`,
+        topic: "family",
+        q: `${name} là con trai hay con gái?`,
+        keys: m.gender,
+        full: `${name} là con ${m.gender}.`,
+        pic: photo ? { kind: "photo", src: photo } : undefined,
       });
     }
     if (alone && facts.gender) {
@@ -256,6 +286,34 @@ function familyQuestions(d: AppData): Question[] {
     }
     return qs;
   });
+  // About the cousins as a group: how many, and naming one.
+  const cousins = people.filter((m) => m.name.trim() && isCousin(m.role));
+  const role = cousins[0]?.role.toLowerCase();
+  if (
+    role &&
+    cousins.length > 1 &&
+    cousins.every((m) => m.role.toLowerCase() === role) &&
+    cousins.length < NUMBER_WORDS.length
+  ) {
+    const names = cousins.map((m) => m.name.trim());
+    perPerson.push(
+      {
+        id: "family:ho:may",
+        topic: "family",
+        q: `Bạn có mấy ${role}?`,
+        keys: `${cousins.length} | ${NUMBER_WORDS[cousins.length]}`,
+        full: `Mình có ${cousins.length} ${role}: ${names.join(", ")}.`,
+      },
+      {
+        id: "family:ho:ke",
+        topic: "family",
+        q: `Kể tên một ${role} của bạn.`,
+        keys: names.map((n) => nameKeys(n)).join(" | "),
+        full: `${names.join(", ")} là ${role} của mình.`,
+      },
+    );
+  }
+  return perPerson;
 }
 
 function customQuestions(d: AppData, topic: TopicId): Question[] {
