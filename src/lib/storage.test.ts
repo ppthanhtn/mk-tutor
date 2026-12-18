@@ -1,4 +1,4 @@
-import { clearProgress, emptyData, load, parseData, save } from "./storage";
+import { clearProgress, emptyData, load, parseData, RELATIVES, save } from "./storage";
 
 describe("storage", () => {
   beforeEach(() => localStorage.clear());
@@ -90,7 +90,8 @@ describe("data saved by older versions", () => {
     const d = load();
     // Empty grade and gender get the set-up values (lớp 1, trai); the rest is as saved.
     expect(d.profile).toEqual({ ...v1.profile, grade: "1", gender: "trai" });
-    expect(d.family).toEqual(v1.family);
+    // The relatives set up from the start are added after the family Ba entered.
+    expect(d.family).toEqual([...v1.family, ...RELATIVES]);
     expect(d.custom).toEqual(v1.custom);
     expect(d.progress).toEqual({ ...v1.progress, levels: {}, recent: [] });
   });
@@ -111,7 +112,18 @@ describe("family names set up from the start", () => {
   });
 
   it("are there on a new install", () => {
-    expect(emptyData().family.map((m) => m.name)).toEqual(["Thanh", "Ngọc", "Triết"]);
+    expect(emptyData().family.map((m) => m.name)).toEqual([
+      "Thanh",
+      "Ngọc",
+      "Triết",
+      "",
+      "",
+      "Ben",
+      "Nhi",
+      "Tuyền",
+      "Hải",
+      "Chíp",
+    ]);
   });
   it("fill only the empty names of older data, and keep names Ba typed", () => {
     const d = parseData(
@@ -122,7 +134,7 @@ describe("family names set up from the start", () => {
         { id: "x1", role: "Bà", name: "" },
       ]),
     );
-    expect(d.family.map((m) => m.name)).toEqual(["Tuấn", "Ngọc", "Triết", ""]);
+    expect(d.family.slice(0, 4).map((m) => m.name)).toEqual(["Tuấn", "Ngọc", "Triết", ""]);
     expect(d.familySeeded).toBe(true);
   });
   it("are filled once: a name Ba clears later stays cleared", () => {
@@ -150,5 +162,19 @@ describe("grade and gender set up from the start", () => {
     const d = parseData(old("", ""));
     d.profile.grade = "";
     expect(parseData(JSON.parse(JSON.stringify(d))).profile.grade).toBe("");
+  });
+});
+
+describe("relatives set up from the start", () => {
+  it("are added once, and one Ba deletes stays deleted", () => {
+    const d = parseData({
+      ...emptyData(),
+      relativesSeeded: false,
+      family: [{ id: "ben", role: "Anh em họ", name: "Ben" }],
+    });
+    expect(d.family.filter((m) => m.id === "ben")).toHaveLength(1);
+    expect(d.family).toHaveLength(RELATIVES.length);
+    d.family = d.family.filter((m) => m.id !== "nhi");
+    expect(parseData(JSON.parse(JSON.stringify(d))).family.some((m) => m.id === "nhi")).toBe(false);
   });
 });

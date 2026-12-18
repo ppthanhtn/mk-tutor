@@ -3,6 +3,7 @@ import type { Ctx } from "../app";
 import { CameraDialog } from "../components/CameraDialog";
 import { Back } from "../components/Icons";
 import { currentLevel, levelInfo } from "../data/levels";
+import { photoOf } from "../data/people";
 import { poolFor } from "../data/questions";
 import { ALL_TOPICS, topicById, WORD_TOPICS } from "../data/topics";
 import { fileToSquareJpeg } from "../lib/image";
@@ -144,8 +145,8 @@ function Family({ data, mutate, onPhoto }: Ctx & { onPhoto: (t: PhotoTarget) => 
             style={{ padding: 0, border: "none", background: "none", cursor: "pointer" }}
             aria-label={`Ảnh của ${m.role}`}
           >
-            {m.photo ? (
-              <img src={m.photo} alt="" className="thumb" />
+            {photoOf(m) ? (
+              <img src={photoOf(m)} alt="" className="thumb" />
             ) : (
               <div
                 className="thumb"

@@ -3,6 +3,7 @@
 import { expression, makeStage, reading } from "../lib/math";
 import type { AppData, TopicId } from "../lib/storage";
 import { BANK, type Question } from "./bank";
+import { photoOf } from "./people";
 import { topicById } from "./topics";
 
 /** The keywords for a person's name: the given name (last word) or the whole name. */
@@ -16,6 +17,7 @@ const NUMBER_WORDS = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "
 
 /** Who a family role is: boy or girl, and what that person calls the child. */
 function roleFacts(role: string): { gender?: "trai" | "gái"; callsYou?: string } {
+  if (isCousin(role)) return {};
   const r = role.trim().toLowerCase().split(" ")[0] ?? "";
   if (["ba", "bố", "cha"].includes(r)) return { gender: "trai", callsYou: "con" };
   if (["mẹ", "má"].includes(r)) return { gender: "gái", callsYou: "con" };
@@ -25,6 +27,25 @@ function roleFacts(role: string): { gender?: "trai" | "gái"; callsYou?: string 
   if (["bà", "cô", "dì", "thím", "mợ"].includes(r)) return { gender: "gái" };
   if (["em"].includes(r)) return {};
   return {};
+}
+
+/** Cousins ("Anh em họ", "Chị họ"…): not one person, older or younger, boy or girl. */
+function isCousin(role: string): boolean {
+  return /(^|\s)họ$/i.test(role.trim().normalize("NFC"));
+}
+
+/** Who lives with the child: parents and brothers or sisters (not grandparents, not cousins). */
+function isHousehold(role: string): boolean {
+  const r = role.trim().toLowerCase().split(" ")[0] ?? "";
+  return !isCousin(role) && ["ba", "bố", "cha", "mẹ", "má", "anh", "chị", "em"].includes(r);
+}
+
+/** The keywords for a role: "Anh 2" is also just "anh". */
+function roleKeys(role: string): string {
+  const r = role.trim();
+  if (isCousin(r)) return `${r} | anh họ | chị họ | em họ`;
+  const m = r.match(/^(\S+) \d+$/);
+  return m ? `${r} | ${m[1]}` : r;
 }
 
 /** The first letter of a name's given name, as the child would type it ("Ngọc" → "N"). */
@@ -76,7 +97,7 @@ function selfQuestions(d: AppData): Question[] {
       full: `Mình là con ${p.gender}.`,
     });
   }
-  const named = d.family.filter((m) => m.name.trim());
+  const named = d.family.filter((m) => m.name.trim() && !isCousin(m.role));
   for (const m of named) {
     out.push({
       id: `self:${m.id}`,
@@ -89,18 +110,19 @@ function selfQuestions(d: AppData): Question[] {
       id: `self:goi:${m.id}`,
       topic: "self",
       q: `Bạn gọi ${m.name.trim()} là gì?`,
-      keys: m.role,
+      keys: roleKeys(m.role),
       full: `Mình gọi ${m.name.trim()} là ${m.role.toLowerCase()}.`,
     });
   }
-  if (named.length > 0 && named.length < NUMBER_WORDS.length - 1) {
-    const n = named.length + 1;
+  const home = named.filter((m) => isHousehold(m.role));
+  if (home.length > 0 && home.length < NUMBER_WORDS.length - 1) {
+    const n = home.length + 1;
     out.push({
       id: "self:nha-may-nguoi",
       topic: "self",
       q: "Nhà bạn có mấy người?",
       keys: `${n} | ${NUMBER_WORDS[n]}`,
-      full: `Nhà mình có ${n} người: ${named.map((m) => m.role.toLowerCase()).join(", ")} và mình.`,
+      full: `Nhà mình có ${n} người: ${home.map((m) => m.role.toLowerCase()).join(", ")} và mình.`,
     });
   }
   out.push({
@@ -114,47 +136,66 @@ function selfQuestions(d: AppData): Question[] {
 }
 
 function familyQuestions(d: AppData): Question[] {
-  const named = d.family.filter((m) => m.name.trim());
-  return named.flatMap((m, i) => {
+  const people = d.family.filter((m) => m.name.trim() || photoOf(m));
+  const roleCount = (role: string) =>
+    people.filter((x) => x.role.toLowerCase() === role.toLowerCase()).length;
+  const unique = people.filter((m) => m.name.trim() && roleCount(m.role) === 1);
+  return people.flatMap((m) => {
     const name = m.name.trim();
     const role = m.role.toLowerCase();
     const facts = roleFacts(m.role);
-    const other = named[(i + 1) % named.length];
-    const qs: Question[] = [
-      {
-        id: `family:${m.id}:ten`,
-        topic: "family",
-        q: `${m.role} tên gì?`,
-        keys: nameKeys(name),
-        full: `${m.role} tên là ${name}.`,
-      },
-      {
-        id: `family:${m.id}:ai`,
-        topic: "family",
-        q: `Ai tên là ${name}?`,
-        keys: m.role,
-        full: `${m.role} tên là ${name}.`,
-      },
-    ];
-    qs.push({
-      id: `family:${m.id}:chu`,
-      topic: "family",
-      q: `Tên của ${role} bắt đầu bằng chữ gì?`,
-      keys: firstLetter(name),
-      full: `${m.role} tên là ${name}, bắt đầu bằng chữ ${firstLetter(name)}.`,
-    });
-    if (other && other.id !== m.id && other.role.toLowerCase() !== role) {
-      // Alternate which role is said first, so the answer is not always the first word.
-      const [a, b] = i % 2 === 0 ? [role, other.role.toLowerCase()] : [other.role.toLowerCase(), role];
+    const photo = photoOf(m);
+    // A role several people share (the cousins) does not say who: ask by name or photo instead.
+    const alone = roleCount(m.role) === 1;
+    const qs: Question[] = [];
+    if (name && alone) {
+      qs.push(
+        {
+          id: `family:${m.id}:ten`,
+          topic: "family",
+          q: `${m.role} tên gì?`,
+          keys: nameKeys(name),
+          full: `${m.role} tên là ${name}.`,
+        },
+        {
+          id: `family:${m.id}:ai`,
+          topic: "family",
+          q: `Ai tên là ${name}?`,
+          keys: roleKeys(m.role),
+          full: `${m.role} tên là ${name}.`,
+        },
+        {
+          id: `family:${m.id}:chu`,
+          topic: "family",
+          q: `Tên của ${role} bắt đầu bằng chữ gì?`,
+          keys: firstLetter(name),
+          full: `${m.role} tên là ${name}, bắt đầu bằng chữ ${firstLetter(name)}.`,
+        },
+      );
+      const i = unique.indexOf(m);
+      const other = unique[(i + 1) % unique.length];
+      if (other && other !== m && other.role.toLowerCase() !== role) {
+        // Alternate which role is said first, so the answer is not always the first word.
+        const [a, b] = i % 2 === 0 ? [role, other.role.toLowerCase()] : [other.role.toLowerCase(), role];
+        qs.push({
+          id: `family:${m.id}:la-ai`,
+          topic: "family",
+          q: `${name} là ${a} hay ${b}?`,
+          keys: roleKeys(m.role),
+          full: `${name} là ${role}.`,
+        });
+      }
+    }
+    if (name && !alone) {
       qs.push({
-        id: `family:${m.id}:la-ai`,
+        id: `family:${m.id}:la-gi`,
         topic: "family",
-        q: `${name} là ${a} hay ${b}?`,
-        keys: m.role,
-        full: `${name} là ${role}.`,
+        q: `${name} là gì của bạn?`,
+        keys: roleKeys(m.role),
+        full: `${name} là ${role} của mình.`,
       });
     }
-    if (facts.gender) {
+    if (alone && facts.gender) {
       qs.push({
         id: `family:${m.id}:gioi`,
         topic: "family",
@@ -163,7 +204,7 @@ function familyQuestions(d: AppData): Question[] {
         full: `${m.role} là con ${facts.gender}.`,
       });
     }
-    if (facts.callsYou) {
+    if (alone && facts.callsYou) {
       qs.push({
         id: `family:${m.id}:goi`,
         topic: "family",
@@ -172,15 +213,46 @@ function familyQuestions(d: AppData): Question[] {
         full: `${m.role} gọi mình là ${facts.callsYou}.`,
       });
     }
-    if (m.photo) {
+    if (photo) {
+      // The photo questions, the heart of the topic: who is this?
+      const who = name
+        ? alone
+          ? `${roleKeys(m.role)} | ${nameKeys(name)}`
+          : nameKeys(name)
+        : roleKeys(m.role);
+      const full = name
+        ? alone
+          ? `Đây là ${role}, tên là ${name}.`
+          : `Đây là ${name}, ${role} của mình.`
+        : `Đây là ${role}.`;
       qs.push({
         id: `family:${m.id}:anh`,
         topic: "family",
         q: "Đây là ai?",
-        keys: `${m.role} | ${nameKeys(name)}`,
-        full: `Đây là ${m.role.toLowerCase()}, tên là ${name}.`,
-        pic: { kind: "photo", src: m.photo },
+        keys: who,
+        full,
+        pic: { kind: "photo", src: photo },
       });
+      if (name) {
+        qs.push({
+          id: `family:${m.id}:anh-chu`,
+          topic: "family",
+          q: "Tên người này bắt đầu bằng chữ gì?",
+          keys: firstLetter(name),
+          full: `Đây là ${name}, bắt đầu bằng chữ ${firstLetter(name)}.`,
+          pic: { kind: "photo", src: photo },
+        });
+      }
+      if (!alone || !name) {
+        qs.push({
+          id: `family:${m.id}:anh-vai`,
+          topic: "family",
+          q: "Người này là gì của bạn?",
+          keys: roleKeys(m.role),
+          full: name ? `Đây là ${name}, ${role} của mình.` : `Đây là ${role} của mình.`,
+          pic: { kind: "photo", src: photo },
+        });
+      }
     }
     return qs;
   });

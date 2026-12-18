@@ -58,6 +58,8 @@ export const dataSchema = z.object({
   familySeeded: z.boolean().default(false),
   /** Same for the child's grade and gender (PROFILE_DEFAULTS). */
   profileSeeded: z.boolean().default(false),
+  /** Same for the relatives of RELATIVES (grandparents, cousins), added once to the family. */
+  relativesSeeded: z.boolean().default(false),
   settings: z.object({
     stageSize: z.union([z.literal(5), z.literal(10)]),
     acceptNoAccents: z.boolean(),
@@ -85,6 +87,20 @@ export type AppData = z.infer<typeof dataSchema>;
 
 /** Names the family set up from the start (Ba can change them in Góc của ba). */
 export const FAMILY_NAMES: Record<string, string> = { ba: "Thanh", me: "Ngọc", anh2: "Triết" };
+/**
+ * The other relatives the child is closest to, set up from the start. Their photos are built in
+ * (src/data/people.ts), so the saved data stays small; a photo Ba takes replaces the built-in one.
+ */
+export const RELATIVES: Member[] = [
+  { id: "ongnoi", role: "Ông nội", name: "" },
+  { id: "banoi", role: "Bà nội", name: "" },
+  { id: "ben", role: "Anh em họ", name: "Ben" },
+  { id: "nhi", role: "Anh em họ", name: "Nhi" },
+  { id: "tuyen", role: "Anh em họ", name: "Tuyền" },
+  { id: "hai", role: "Anh em họ", name: "Hải" },
+  { id: "chip", role: "Anh em họ", name: "Chíp" },
+];
+
 /** The child's grade and gender, set up from the start (Ba can change them). */
 export const PROFILE_DEFAULTS = { grade: "1", gender: "trai" } as const;
 
@@ -96,9 +112,11 @@ export function emptyData(): AppData {
       { id: "ba", role: "Ba", name: FAMILY_NAMES.ba! },
       { id: "me", role: "Mẹ", name: FAMILY_NAMES.me! },
       { id: "anh2", role: "Anh 2", name: FAMILY_NAMES.anh2! },
+      ...RELATIVES.map((m) => ({ ...m })),
     ],
     familySeeded: true,
     profileSeeded: true,
+    relativesSeeded: true,
     settings: { stageSize: 5, acceptNoAccents: true, allowHint: true, strict: false },
     custom: [],
     progress: { stars: 0, stickers: [], stages: {}, stats: {}, levels: {}, recent: [] },
@@ -119,6 +137,10 @@ export function parseData(json: unknown): AppData {
     if (!d.profile.grade.trim()) d.profile.grade = PROFILE_DEFAULTS.grade;
     if (!d.profile.gender) d.profile.gender = PROFILE_DEFAULTS.gender;
     d.profileSeeded = true;
+  }
+  if (!d.relativesSeeded) {
+    for (const r of RELATIVES) if (!d.family.some((m) => m.id === r.id)) d.family.push({ ...r });
+    d.relativesSeeded = true;
   }
   return d;
 }

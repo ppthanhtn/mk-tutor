@@ -56,3 +56,31 @@ describe("buildStage", () => {
     }
   });
 });
+
+describe("family photos", () => {
+  const pool = poolFor("family", emptyData());
+  const byId = (id: string) => pool.find((q) => q.id === id)!;
+
+  it("asks who is in each photo", () => {
+    expect(byId("family:ba:anh")).toMatchObject({ q: "Đây là ai?", pic: { kind: "photo" } });
+    expect(check("ba", byId("family:ba:anh").keys, true).ok).toBe(true);
+    expect(check("Thanh", byId("family:ba:anh").keys, true).ok).toBe(true);
+    expect(check("ông nội", byId("family:ongnoi:anh").keys, true).ok).toBe(true);
+  });
+  it("asks cousins by name, never by the role they share", () => {
+    expect(check("Ben", byId("family:ben:anh").keys, true).ok).toBe(true);
+    expect(check("anh em họ", byId("family:ben:anh").keys, true).ok).toBe(false);
+    expect(pool.some((q) => q.q === "Anh em họ tên gì?")).toBe(false);
+    expect(check("anh họ", byId("family:nhi:la-gi").keys, true).ok).toBe(true);
+    expect(pool.some((q) => q.id === "family:ben:gioi")).toBe(false);
+  });
+  it("accepts just 'anh' for Anh 2", () => {
+    expect(check("anh", byId("family:anh2:ai").keys, true).ok).toBe(true);
+  });
+  it("counts only the household in 'Nhà bạn có mấy người?'", () => {
+    const d = emptyData();
+    d.profile.name = "An";
+    const q = poolFor("self", d).find((x) => x.id === "self:nha-may-nguoi")!;
+    expect(q.keys).toBe("4 | bốn");
+  });
+});
