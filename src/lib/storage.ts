@@ -5,6 +5,7 @@ import { z } from "zod";
 const KEY = "mk-tutor:v1";
 
 export const TOPIC_IDS = [
+  "faces",
   "family",
   "self",
   "animals",

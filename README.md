@@ -26,7 +26,7 @@ Chạy hoàn toàn offline: không có server, không gọi API. Mọi dữ li�
 
 ## Nội dung
 
-- Chủ đề chữ: Gia đình, Bản thân (tạo từ thông tin ba nhập), Con vật, Màu sắc, Đồ ăn, Cơ thể, Số đếm,
+- Chủ đề chữ: Người thân (ảnh từng người, hỏi tên), Gia đình, Bản thân (tạo từ thông tin ba nhập), Con vật, Màu sắc, Đồ ăn, Cơ thể, Số đếm,
   Đồ vật, Xe cộ, Hằng ngày: hơn 300 câu có sẵn trong `src/data/bank.ts`, cộng các câu ba tự thêm.
 - Làm toán: cộng, trừ, nhân, chia trong phạm vi 50, sinh ngẫu nhiên mỗi màn (`src/lib/math.ts`).
 - Thứ tự vùng và cách tính sao: `src/data/levels.ts`; vị trí các màn trên đường đi: `src/lib/saga.ts`.

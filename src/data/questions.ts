@@ -316,6 +316,39 @@ function familyQuestions(d: AppData): Question[] {
   return perPerson;
 }
 
+/** Người thân: every family photo, one by one, "Người này tên gì?". */
+function faceQuestions(d: AppData): Question[] {
+  return d.family.flatMap((m) => {
+    const photo = photoOf(m);
+    if (!photo) return [];
+    const name = m.name.trim();
+    const role = m.role.toLowerCase();
+    const alone = d.family.filter((x) => x.role.toLowerCase() === role).length === 1;
+    // The name is the answer; who the person is (ba, mẹ, ông nội) is fine too, unless it is a
+    // role several people share (the cousins).
+    const keys = name
+      ? alone
+        ? `${nameKeys(name)} | ${roleKeys(m.role)}`
+        : nameKeys(name)
+      : roleKeys(m.role);
+    const full = name
+      ? alone
+        ? `Đây là ${role}, tên là ${name}.`
+        : `Đây là ${name}, ${role} của mình.`
+      : `Đây là ${role}.`;
+    return [
+      {
+        id: `faces:${m.id}`,
+        topic: "faces",
+        q: "Người này tên gì?",
+        keys,
+        full,
+        pic: { kind: "photo", src: photo },
+      },
+    ];
+  });
+}
+
 function customQuestions(d: AppData, topic: TopicId): Question[] {
   return d.custom
     .filter((c) => c.topic === topic)
@@ -337,6 +370,7 @@ export function poolFor(topic: TopicId, d: AppData): Question[] {
     // Without the child's name the level falls back to Hằng ngày (see playTopic).
     return mine.length ? [...mine, ...BANK.filter((q) => q.topic === "self"), ...own] : own;
   }
+  if (topic === "faces") return [...faceQuestions(d), ...own];
   if (topic === "family") return [...familyQuestions(d), ...BANK.filter((q) => q.topic === "family"), ...own];
   return [...BANK.filter((q) => q.topic === topic), ...own];
 }

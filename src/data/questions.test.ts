@@ -51,9 +51,26 @@ describe("buildStage", () => {
   });
   it("gives every word topic but family and self some questions with no setup", () => {
     for (const t of WORD_TOPICS) {
-      if (t.id === "family" || t.id === "self") continue;
+      if (t.id === "faces" || t.id === "family" || t.id === "self") continue;
       expect(poolFor(t.id, emptyData()).length).toBeGreaterThan(10);
     }
+  });
+});
+
+describe("Người thân", () => {
+  const pool = poolFor("faces", emptyData());
+  const byId = (id: string) => pool.find((q) => q.id === id)!;
+
+  it("asks the name of everyone in a photo", () => {
+    expect(pool).toHaveLength(10);
+    for (const q of pool) expect(q).toMatchObject({ q: "Người này tên gì?", pic: { kind: "photo" } });
+  });
+  it("takes the name, or who the person is when only one person is that", () => {
+    expect(check("Thanh", byId("faces:ba").keys, true).ok).toBe(true);
+    expect(check("ba", byId("faces:ba").keys, true).ok).toBe(true);
+    expect(check("Tuyền", byId("faces:tuyen").keys, true).ok).toBe(true);
+    expect(check("em họ", byId("faces:tuyen").keys, true).ok).toBe(false);
+    expect(check("bà nội", byId("faces:banoi").keys, true).ok).toBe(true);
   });
 });
 

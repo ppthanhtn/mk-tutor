@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import type { Ctx } from "../app";
 import { CameraDialog } from "../components/CameraDialog";
 import { Back } from "../components/Icons";
-import { currentLevel, levelInfo } from "../data/levels";
+import { currentLevel, levelInfo, PER_ROUND } from "../data/levels";
 import { photoOf } from "../data/people";
 import { poolFor } from "../data/questions";
 import { ALL_TOPICS, topicById, WORD_TOPICS } from "../data/topics";
@@ -277,8 +277,8 @@ function Rules({ data, mutate }: Ctx) {
         }
       />
       <p className="muted" style={{ fontSize: 14 }}>
-        Tắt mục cuối: sai thì thử lại, chơi hết màn là qua màn và có sticker. Từ vòng 2 (sau màn 84) mỗi màn
-        luôn có 10 câu.
+        Tắt mục cuối: sai thì thử lại, chơi hết màn là qua màn và có sticker. Từ vòng 2 (sau màn {PER_ROUND})
+        mỗi màn luôn có 10 câu.
       </p>
     </section>
   );

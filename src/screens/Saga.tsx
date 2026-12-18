@@ -140,7 +140,7 @@ export function Saga(ctx: Ctx & { open?: number }) {
   const { data } = ctx;
   const wide = useWide();
   const cur = currentLevel(data);
-  // The whole round the child is in (14 regions, 84 levels): the regions still to come show, locked.
+  // The whole round the child is in (15 regions, 90 levels): the regions still to come show, locked.
   const count = (levelInfo(cur).round + 1) * PER_ROUND;
   const box = useRef<HTMLDivElement>(null);
   const curRef = useRef<HTMLDivElement>(null);

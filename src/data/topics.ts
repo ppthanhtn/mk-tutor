@@ -13,6 +13,13 @@ export interface Topic {
 
 export const WORD_TOPICS: Topic[] = [
   {
+    id: "faces",
+    name: "Người thân",
+    icon: "M4 5h16v14H4zM9 11a2 2 0 100-4 2 2 0 000 4zM4 17l5-5 4 4 3-3 4 4",
+    bg: "#DDF4F4",
+    bar: "#0B7285",
+  },
+  {
     id: "family",
     name: "Gia đình",
     icon: "M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6",

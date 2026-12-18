@@ -6,8 +6,9 @@ import { poolFor } from "./questions";
 import { topicById } from "./topics";
 
 export const REGION_ORDER: TopicId[] = [
-  "family",
+  "faces",
   "self",
+  "family",
   "animals",
   "add",
   "colors",
