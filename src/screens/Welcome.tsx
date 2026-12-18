@@ -6,8 +6,8 @@ import { nameKeys } from "../data/questions";
 import { check } from "../lib/text";
 
 /**
- * First screen of every visit: type your name and take a photo. The first time, the name and photo
- * are saved; after that, typing your own name again is a little reading-and-typing warm-up.
+ * Sign-in: type your name and take a photo. The first time, the name and photo are saved; after
+ * signing out, typing your own name again signs back in. Once signed in, the app opens on the map.
  */
 export function Welcome({ data, mutate, go }: Ctx) {
   const known = data.profile.name.trim();
@@ -28,6 +28,7 @@ export function Welcome({ data, mutate, go }: Ctx) {
     mutate((d) => {
       if (!known) d.profile.name = typed.replace(/\s+/g, " ");
       d.profile.photo = photo;
+      d.signedIn = true;
     });
     go({ to: "map" });
   };

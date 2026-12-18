@@ -192,3 +192,14 @@ describe("cousins set up as 'Anh em họ' before", () => {
     expect(d.family[1]).toMatchObject({ role: "Bạn" });
   });
 });
+
+describe("signed in", () => {
+  it("is off on a new install and for data saved before sign-in existed", () => {
+    expect(emptyData().signedIn).toBe(false);
+    expect(parseData({ ...emptyData(), signedIn: undefined }).signedIn).toBe(false);
+  });
+  it("is kept when results or all progress are cleared", () => {
+    const d = { ...emptyData(), signedIn: true };
+    expect(clearProgress(d, "all").signedIn).toBe(true);
+  });
+});

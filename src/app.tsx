@@ -38,8 +38,11 @@ export interface Ctx {
 
 export function App() {
   const [data, setData] = useState<AppData>(load);
+  // Signed in (or just reloaded for an update): straight to the map, never the first screen again.
   const [screen, setScreen] = useState<Screen>(() =>
-    RESUMED_AFTER_UPDATE && data.profile.name ? { to: "map" } : { to: "welcome" },
+    (data.signedIn || RESUMED_AFTER_UPDATE) && data.profile.name && data.profile.photo
+      ? { to: "map" }
+      : { to: "welcome" },
   );
   const [saveFailed, setSaveFailed] = useState(false);
 

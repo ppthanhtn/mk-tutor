@@ -634,6 +634,19 @@ export function Parent(ctx: Ctx & { replace: (d: AppData) => void }) {
           <h1 className="head" style={{ fontSize: 36, flex: 1 }}>
             Góc của ba
           </h1>
+          <button
+            type="button"
+            className="pbtn"
+            title="Về màn hình đầu tiên. Không xóa dữ liệu nào."
+            onClick={() => {
+              mutate((d) => {
+                d.signedIn = false;
+              });
+              go({ to: "welcome" });
+            }}
+          >
+            Đăng xuất
+          </button>
         </header>
         <div className="cols">
           <div style={{ flex: "1 1 340px", display: "flex", flexDirection: "column", gap: 20, minWidth: 0 }}>

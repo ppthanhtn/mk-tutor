@@ -58,6 +58,11 @@ export const dataSchema = z.object({
   family: z.array(memberSchema),
   /** The family's names were filled in once (FAMILY_NAMES); never again, so a name Ba clears stays cleared. */
   familySeeded: z.boolean().default(false),
+  /**
+   * Signed in: the name and photo were given on the first screen, so the app opens on the map.
+   * Signing out only sets this back; it never deletes anything.
+   */
+  signedIn: z.boolean().default(false),
   /** Same for the child's grade and gender (PROFILE_DEFAULTS). */
   profileSeeded: z.boolean().default(false),
   /** Same for the relatives of RELATIVES (grandparents, cousins), added once to the family. */
@@ -116,6 +121,7 @@ export function emptyData(): AppData {
       { id: "anh2", role: "Anh 2", name: FAMILY_NAMES.anh2! },
       ...RELATIVES.map((m) => ({ ...m })),
     ],
+    signedIn: false,
     familySeeded: true,
     profileSeeded: true,
     relativesSeeded: true,
