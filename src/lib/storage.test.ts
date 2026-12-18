@@ -88,7 +88,8 @@ describe("data saved by older versions", () => {
   it("loads after an update with everything kept and an empty level map", () => {
     localStorage.setItem("mk-tutor:v1", JSON.stringify(v1));
     const d = load();
-    expect(d.profile).toEqual(v1.profile);
+    // Empty grade and gender get the set-up values (lớp 1, trai); the rest is as saved.
+    expect(d.profile).toEqual({ ...v1.profile, grade: "1", gender: "trai" });
     expect(d.family).toEqual(v1.family);
     expect(d.custom).toEqual(v1.custom);
     expect(d.progress).toEqual({ ...v1.progress, levels: {}, recent: [] });
@@ -128,5 +129,26 @@ describe("family names set up from the start", () => {
     const d = parseData(old([{ id: "ba", role: "Ba", name: "" }]));
     d.family[0]!.name = "";
     expect(parseData(JSON.parse(JSON.stringify(d))).family[0]!.name).toBe("");
+  });
+});
+
+describe("grade and gender set up from the start", () => {
+  const old = (grade: string, gender: "" | "trai" | "gái") => ({
+    v: 1,
+    profile: { name: "An", age: "", grade, gender },
+    family: [],
+    settings: { stageSize: 5, acceptNoAccents: true, allowHint: true, strict: false },
+    custom: [],
+    progress: { stars: 0, stickers: [], stages: {}, stats: {} },
+  });
+  it("are there on a new install", () => {
+    expect(emptyData().profile).toMatchObject({ grade: "1", gender: "trai" });
+  });
+  it("fill empty ones once and keep what Ba typed", () => {
+    expect(parseData(old("", "")).profile).toMatchObject({ grade: "1", gender: "trai" });
+    expect(parseData(old("3", "gái")).profile).toMatchObject({ grade: "3", gender: "gái" });
+    const d = parseData(old("", ""));
+    d.profile.grade = "";
+    expect(parseData(JSON.parse(JSON.stringify(d))).profile.grade).toBe("");
   });
 });

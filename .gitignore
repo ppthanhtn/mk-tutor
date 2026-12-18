@@ -7,3 +7,6 @@ test-results/
 .env.local
 *.tsbuildinfo
 .DS_Store
+
+# Family photos: private, never in the public repo or site
+who/

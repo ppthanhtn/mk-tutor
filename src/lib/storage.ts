@@ -56,6 +56,8 @@ export const dataSchema = z.object({
   family: z.array(memberSchema),
   /** The family's names were filled in once (FAMILY_NAMES); never again, so a name Ba clears stays cleared. */
   familySeeded: z.boolean().default(false),
+  /** Same for the child's grade and gender (PROFILE_DEFAULTS). */
+  profileSeeded: z.boolean().default(false),
   settings: z.object({
     stageSize: z.union([z.literal(5), z.literal(10)]),
     acceptNoAccents: z.boolean(),
@@ -83,17 +85,20 @@ export type AppData = z.infer<typeof dataSchema>;
 
 /** Names the family set up from the start (Ba can change them in Góc của ba). */
 export const FAMILY_NAMES: Record<string, string> = { ba: "Thanh", me: "Ngọc", anh2: "Triết" };
+/** The child's grade and gender, set up from the start (Ba can change them). */
+export const PROFILE_DEFAULTS = { grade: "1", gender: "trai" } as const;
 
 export function emptyData(): AppData {
   return {
     v: 1,
-    profile: { name: "", age: "", grade: "", gender: "" },
+    profile: { name: "", age: "", ...PROFILE_DEFAULTS },
     family: [
       { id: "ba", role: "Ba", name: FAMILY_NAMES.ba! },
       { id: "me", role: "Mẹ", name: FAMILY_NAMES.me! },
       { id: "anh2", role: "Anh 2", name: FAMILY_NAMES.anh2! },
     ],
     familySeeded: true,
+    profileSeeded: true,
     settings: { stageSize: 5, acceptNoAccents: true, allowHint: true, strict: false },
     custom: [],
     progress: { stars: 0, stickers: [], stages: {}, stats: {}, levels: {}, recent: [] },
@@ -109,6 +114,11 @@ export function parseData(json: unknown): AppData {
       if (name && !m.name.trim()) m.name = name;
     }
     d.familySeeded = true;
+  }
+  if (!d.profileSeeded) {
+    if (!d.profile.grade.trim()) d.profile.grade = PROFILE_DEFAULTS.grade;
+    if (!d.profile.gender) d.profile.gender = PROFILE_DEFAULTS.gender;
+    d.profileSeeded = true;
   }
   return d;
 }
