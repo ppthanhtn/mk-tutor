@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Ctx } from "../app";
 import { Star } from "../components/Icons";
-import { currentLevel, levelInfo, PER_REGION, playTopic, regionRange } from "../data/levels";
+import { currentLevel, levelInfo, PER_REGION, PER_ROUND, playTopic, regionRange } from "../data/levels";
 import { topicById } from "../data/topics";
 import { layout } from "../lib/saga";
 import { TopBar } from "./TopBar";
@@ -140,8 +140,8 @@ export function Saga(ctx: Ctx & { open?: number }) {
   const { data } = ctx;
   const wide = useWide();
   const cur = currentLevel(data);
-  const [, regionEnd] = regionRange(cur);
-  const count = regionEnd + PER_REGION;
+  // The whole round the child is in (14 regions, 84 levels): the regions still to come show, locked.
+  const count = (levelInfo(cur).round + 1) * PER_ROUND;
   const box = useRef<HTMLDivElement>(null);
   const curRef = useRef<HTMLDivElement>(null);
   const [across, setAcross] = useState(0);
